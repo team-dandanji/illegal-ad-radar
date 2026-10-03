@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공공 웹사이트 불법광고 탐지 레이더 (Public Web Illegal Ad Radar)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+    <!-- 상단 헤더 -->
+    <header class="bg-indigo-900 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-shield-halved text-2xl text-amber-400"></i>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">공공 웹사이트 불법광고 탐지 시스템</h1>
+                    <p class="text-xs text-indigo-200">행정·공공 웹 품질관리 및 은닉 불법광고 자동 추적 키트</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-800 text-indigo-200 border border-indigo-700">
+                    <span class="w-2 h-2 mr-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                    Windows 11 엔진 가동 중
+                </span>
+                <span class="text-xs text-indigo-300">v1.0.0</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-6">
+        <!-- URL 입력 및 컨트롤 패널 -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h2 class="text-lg font-bold text-slate-900 mb-2 flex items-center">
+                <i class="fa-solid fa-radar mr-2 text-indigo-600"></i> 점검 대상 웹사이트 탐지 설정
+            </h2>
+            <p class="text-sm text-slate-500 mb-4">점검할 공공 웹사이트의 진입 URL을 입력하면 하위 페이지, 게시판, 댓글 및 iframe 내부까지 정밀 탐지합니다.</p>
+            
+            <form id="scanForm" class="flex flex-col md:flex-row gap-3">
+                <div class="relative flex-grow">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-link"></i>
+                    </div>
+                    <input type="url" id="targetUrl" required
+                        placeholder="https://www.example.go.kr/board/list" 
+                        class="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" />
+                </div>
+                <button type="submit" id="btnStartScan"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-3 rounded-lg text-sm flex items-center justify-center transition shadow-sm hover:shadow">
+                    <i class="fa-solid fa-magnifying-glass mr-2"></i>
+                    <span>탐지 시작</span>
+                </button>
+            </form>
+
+            <!-- 상태 및 프로그레스 표시 -->
+            <div id="statusBox" class="hidden mt-4 p-4 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <svg class="animate-spin h-5 w-5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    <span id="statusText" class="text-sm font-medium text-indigo-900">페이지 및 DOM 요소 심층 분석 중...</span>
+                </div>
+                <span id="elapsedTimer" class="text-xs font-mono text-indigo-700 bg-indigo-200/60 px-2.5 py-1 rounded">경과: 00:00</span>
+            </div>
+        </div>
+
+        <!-- 탐지 현황 요약 통계 -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center text-slate-500 text-xs font-medium mb-1">
+                    <span>총 검출 건수</span>
+                    <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                </div>
+                <div id="countTotal" class="text-2xl font-bold text-slate-800">0</div>
+                <p class="text-[11px] text-slate-400 mt-1">위반 요소 집계</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center text-slate-500 text-xs font-medium mb-1">
+                    <span>HOMOGLYPH</span>
+                    <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                </div>
+                <div id="countHomoglyph" class="text-2xl font-bold text-purple-700">0</div>
+                <p class="text-[11px] text-slate-400 mt-1">닮은꼴 글자 위장</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center text-slate-500 text-xs font-medium mb-1">
+                    <span>JAMO</span>
+                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                </div>
+                <div id="countJamo" class="text-2xl font-bold text-blue-700">0</div>
+                <p class="text-[11px] text-slate-400 mt-1">자모 분해 우회</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center text-slate-500 text-xs font-medium mb-1">
+                    <span>TRANSPARENT</span>
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                </div>
+                <div id="countTransparent" class="text-2xl font-bold text-amber-700">0</div>
+                <p class="text-[11px] text-slate-400 mt-1">투명 텍스트 은닉</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center text-slate-500 text-xs font-medium mb-1">
+                    <span>OFFSCREEN</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </div>
+                <div id="countOffscreen" class="text-2xl font-bold text-emerald-700">0</div>
+                <p class="text-[11px] text-slate-400 mt-1">화면 밖/극소 폰트</p>
+            </div>
+        </div>
+
+        <!-- 검출 상세 목록 테이블 -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <h3 class="font-bold text-slate-900 flex items-center">
+                    <i class="fa-solid fa-list-check mr-2 text-indigo-600"></i> 검출 상세 내역 (result.json 실시간 연동)
+                </h3>
+                <div class="flex items-center space-x-2">
+                    <a href="/api/download/result" id="btnDownloadResult" class="inline-flex items-center px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition">
+                        <i class="fa-solid fa-download mr-1.5"></i> result.json 받기
+                    </a>
+                    <a href="/api/download/extra" id="btnDownloadExtra" class="inline-flex items-center px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition">
+                        <i class="fa-solid fa-file-code mr-1.5"></i> result_extra.json 받기
+                    </a>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200">
+                            <th class="py-3 px-4 w-16">ID</th>
+                            <th class="py-3 px-4 w-32">은닉 기법</th>
+                            <th class="py-3 px-4">URL</th>
+                            <th class="py-3 px-4">요소 위치 (CSS Selector)</th>
+                            <th class="py-3 px-4">검출 근거 원문 (evidence_text)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="findingsTableBody" class="divide-y divide-slate-100 text-slate-700">
+                        <tr>
+                            <td colspan="5" class="py-12 text-center text-slate-400">
+                                <i class="fa-solid fa-magnifying-glass text-3xl mb-2 text-slate-300"></i>
+                                <p>점검 URL을 입력하고 탐지를 시작하면 결과가 여기에 표시됩니다.</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const scanForm = document.getElementById('scanForm');
+        const targetUrl = document.getElementById('targetUrl');
+        const btnStartScan = document.getElementById('btnStartScan');
+        const statusBox = document.getElementById('statusBox');
+        const statusText = document.getElementById('statusText');
+        const elapsedTimer = document.getElementById('elapsedTimer');
+        const findingsTableBody = document.getElementById('findingsTableBody');
+
+        let timerInterval = null;
+        let startTime = null;
+
+        function getBadge(tech) {
+            const map = {
+                'HOMOGLYPH': 'bg-purple-100 text-purple-800 border-purple-200',
+                'JAMO': 'bg-blue-100 text-blue-800 border-blue-200',
+                'TRANSPARENT': 'bg-amber-100 text-amber-800 border-amber-200',
+                'OFFSCREEN': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                'ETC': 'bg-rose-100 text-rose-800 border-rose-200'
+            };
+            const cls = map[tech] || 'bg-slate-100 text-slate-800 border-slate-200';
+            return `<span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold border ${cls}">${tech}</span>`;
+        }
+
+        scanForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const url = targetUrl.value.trim();
+            if (!url) return;
+
+            btnStartScan.disabled = true;
+            btnStartScan.classList.add('opacity-50', 'cursor-not-allowed');
+            statusBox.classList.remove('hidden');
+            statusText.textContent = `[${url}] 하위 페이지 및 요소 탐지 시작...`;
+
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const sec = Math.floor((Date.now() - startTime) / 1000);
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                elapsedTimer.textContent = `경과: ${m}:${s}`;
+            }, 1000);
+
+            try {
+                const res = await fetch('/api/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+                const data = await res.json();
+                renderResults(data);
+                statusText.textContent = `탐지 완료! (소요 시간: ${data.elapsed_sec}초, 검출: ${data.findings_count}건)`;
+            } catch (err) {
+                statusText.textContent = `오류 발생: ${err.message}`;
+            } finally {
+                clearInterval(timerInterval);
+                btnStartScan.disabled = false;
+                btnStartScan.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        });
+
+        function renderResults(resData) {
+            const findings = resData.data.findings || [];
+            document.getElementById('countTotal').textContent = findings.length;
+
+            let hCount = 0, jCount = 0, tCount = 0, oCount = 0;
+            findings.forEach(f => {
+                if (f.technique === 'HOMOGLYPH') hCount++;
+                if (f.technique === 'JAMO') jCount++;
+                if (f.technique === 'TRANSPARENT') tCount++;
+                if (f.technique === 'OFFSCREEN') oCount++;
+            });
+            document.getElementById('countHomoglyph').textContent = hCount;
+            document.getElementById('countJamo').textContent = jCount;
+            document.getElementById('countTransparent').textContent = tCount;
+            document.getElementById('countOffscreen').textContent = oCount;
+
+            if (findings.length === 0) {
+                findingsTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-12 text-center text-emerald-600 font-medium">
+                            <i class="fa-solid fa-circle-check text-3xl mb-2 text-emerald-500"></i>
+                            <p>불법 광고 의심 항목이 검출되지 않았습니다. (안전)</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            findingsTableBody.innerHTML = findings.map(f => `
+                <tr class="hover:bg-slate-50 transition font-mono text-xs">
+                    <td class="py-3 px-4 font-bold text-slate-900">${f.id}</td>
+                    <td class="py-3 px-4">${getBadge(f.technique)}</td>
+                    <td class="py-3 px-4 text-slate-600 truncate max-w-[200px]" title="${f.url}">${f.url}</td>
+                    <td class="py-3 px-4 text-indigo-700 truncate max-w-[250px]" title="${f.location}">${f.location}</td>
+                    <td class="py-3 px-4 text-rose-700 font-sans font-medium">${f.evidence_text}</td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
