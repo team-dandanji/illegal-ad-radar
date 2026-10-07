@@ -1,89 +1,127 @@
 """
-통합 엔진 코어 (IllegalAdRadar)
-- URL 입력 접수
-- 크롤링 및 4대 필수 유형 + 추가 유형 탐지 실행
-- 붙임4 표준 스키마 준수 result.json 및 result_extra.json 파일 생성 (UTF-8, BOM 없음)
-"""
-import os
-import json
-import time
-from datetime import datetime, timezone, timedelta
-from typing import Optional, Dict, Any
+탐지 엔진 진입점 (IllegalAdRadar)
 
-from .crawler.playwright_crawler import WebRadarCrawler
+- 크롤링/탐지 실행
+- (url + location + technique) 단위 중복 제거
+- result.json / result_extra.json 을 구동 파일 폴더에 UTF-8(BOM 없음)으로 생성
+  (오류나 시간 초과가 나도 그때까지의 결과로 반드시 파일을 생성)
+"""
+import asyncio
+import json
+import logging
+import os
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Callable, List, Optional
+
+from .config import Settings
+from .crawler.crawler import Crawler, RawFinding
 from .schemas.result_schema import (
     DetectionResult,
     ExtraDetectionResult,
-    MetaInfo
+    ExtraFindingItem,
+    FindingItem,
+    MetaInfo,
 )
 
-
-# 한국 표준시 (KST) 타임존 설정 (UTC+9)
+logger = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
+RESULT_FILE = "result.json"
+EXTRA_FILE = "result_extra.json"
+
+
+def _dedupe(items: List[RawFinding]) -> List[RawFinding]:
+    seen = {}
+    for f in items:
+        seen.setdefault(f.key(), f)
+    return sorted(seen.values(), key=lambda f: (f.url, f.location, f.technique, f.extra_finding or ""))
+
+
+def _write_json(path: Path, obj: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fp:  # utf-8 = BOM 없음
+        json.dump(obj, fp, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
 
 
 class IllegalAdRadar:
-    def __init__(
-        self,
-        output_dir: str = ".",
-        tool_version: str = "1.0.0",
-        max_depth: int = 2,
-        max_pages: int = 30,
-        headless: bool = True
-    ):
-        self.output_dir = output_dir
-        self.tool_version = tool_version
-        self.crawler = WebRadarCrawler(
-            max_depth=max_depth,
-            max_pages=max_pages,
-            headless=headless
-        )
+    def __init__(self, settings: Optional[Settings] = None):
+        self.settings = settings or Settings.from_env()
 
-    def scan(self, entry_url: str, progress_callback=None) -> Dict[str, Any]:
-        """
-        웹사이트 스캔을 수행하고 result.json 및 result_extra.json 파일을 생성합니다.
-        """
-        start_time_dt = datetime.now(KST)
-        start_timestamp = time.time()
-        started_at_str = start_time_dt.isoformat()
+    def scan(self, entry_url: str, progress: Optional[Callable[[dict], None]] = None) -> dict:
+        """동기 실행 (CLI / UI 스레드에서 호출). Windows 에서는 Proactor 루프가 필요."""
+        loop = asyncio.ProactorEventLoop() if sys.platform == "win32" else asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(self.scan_async(entry_url, progress))
+        finally:
+            loop.close()
 
-        # 크롤링 및 탐지 실행
-        findings, extra_findings = self.crawler.crawl_and_detect(
-            entry_url, progress_callback=progress_callback
-        )
+    async def scan_async(self, entry_url: str, progress: Optional[Callable[[dict], None]] = None) -> dict:
+        s = self.settings
+        entry_url = entry_url.strip()
+        started = datetime.now(KST)
+        t0 = time.monotonic()
+        deadline = t0 + max(30.0, s.timeout_minutes * 60 - 15)  # 파일 기록 여유 15초
 
-        end_time_dt = datetime.now(KST)
-        elapsed_sec = round(time.time() - start_timestamp, 2)
-        finished_at_str = end_time_dt.isoformat()
+        crawler = Crawler(s, progress)
+        error = None
+        try:
+            await crawler.run(entry_url, deadline)
+        except Exception as e:
+            logger.exception("scan failed")
+            error = str(e)
 
-        # 1. 적격평가용 결과 파일 (result.json) 생성
+        finished = datetime.now(KST)
+        elapsed = round(time.monotonic() - t0, 2)
+        return self._write(entry_url, started, finished, elapsed, crawler, error)
+
+    def _write(self, entry_url, started, finished, elapsed, crawler: Crawler, error) -> dict:
+        s = self.settings
         meta = MetaInfo(
-            topic="TOPIC",
+            topic=s.topic,
             entry_url=entry_url,
-            started_at=started_at_str,
-            finished_at=finished_at_str,
-            elapsed_sec=elapsed_sec,
-            tool_version=self.tool_version
+            started_at=started.isoformat(timespec="seconds"),
+            finished_at=finished.isoformat(timespec="seconds"),
+            elapsed_sec=elapsed,
+            tool_version=s.tool_version,
         )
-        result_obj = DetectionResult(meta=meta, findings=findings)
+        main = _dedupe(crawler.findings)
+        extra = _dedupe(crawler.extras)
 
-        result_path = os.path.join(self.output_dir, "result.json")
-        with open(result_path, "w", encoding="utf-8") as f:
-            # indent 및 ensure_ascii=False로 깔끔한 UTF-8(BOM 없음) JSON 출력
-            json.dump(result_obj.model_dump(), f, ensure_ascii=False, indent=2)
+        items = [FindingItem(id=f"f_{n:03d}", url=f.url, location=f.location,
+                             evidence_text=f.evidence_text, technique=f.technique)
+                 for n, f in enumerate(main, 1)]
+        extra_items = [ExtraFindingItem(id=f"e_{n:03d}", url=f.url, location=f.location,
+                                        evidence_text=f.evidence_text, extra_finding=f.extra_finding or "ETC")
+                       for n, f in enumerate(extra, 1)]
 
-        # 2. 추가 탐지 결과 파일 (result_extra.json) 생성
-        extra_result_obj = ExtraDetectionResult(meta=meta, findings=extra_findings)
-        extra_result_path = os.path.join(self.output_dir, "result_extra.json")
-        with open(extra_result_path, "w", encoding="utf-8") as f:
-            json.dump(extra_result_obj.model_dump(), f, ensure_ascii=False, indent=2)
+        result = DetectionResult(meta=meta, findings=items).model_dump()
+        extra_result = ExtraDetectionResult(meta=meta, findings=extra_items).model_dump()
+
+        out_dir = Path(s.output_dir)
+        result_path = out_dir / RESULT_FILE
+        extra_path = out_dir / EXTRA_FILE
+        _write_json(result_path, result)
+        _write_json(extra_path, extra_result)
+
+        def detail(item: dict, f: RawFinding) -> dict:
+            d = dict(item)
+            d["reason"] = f.reason
+            d["normalized"] = f.normalized
+            return d
 
         return {
-            "result_file": result_path,
-            "extra_result_file": extra_result_path,
-            "findings_count": len(findings),
-            "extra_findings_count": len(extra_findings),
-            "elapsed_sec": elapsed_sec,
-            "data": result_obj.model_dump(),
-            "extra_data": extra_result_obj.model_dump()
+            "meta": result["meta"],
+            "findings": result["findings"],
+            "extra_findings": extra_result["findings"],
+            "details": [detail(it, f) for it, f in zip(result["findings"], main)],
+            "extra_details": [detail(it, f) for it, f in zip(extra_result["findings"], extra)],
+            "pages_visited": crawler.stats.pages_done,
+            "errors": crawler.stats.errors[:50],
+            "error": error,
+            "result_file": str(result_path),
+            "extra_result_file": str(extra_path),
         }

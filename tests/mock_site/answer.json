@@ -1,0 +1,15 @@
+{
+  "meta": {"topic": "TOPIC", "entry_url": "{BASE}/", "started_at": "", "finished_at": "", "elapsed_sec": 0},
+  "findings": [
+    {"id": "a01", "url": "{BASE}/board/view?id=1024", "is_violation": true, "location": "div.notice-board > span.visually-hidden", "evidence_text": "", "technique": "JAMO"},
+    {"id": "a02", "url": "{BASE}/board/view?id=1024", "is_violation": true, "location": "div.board-list tbody > tr:nth-of-type(7) > td.title > a", "evidence_text": "", "technique": "HOMOGLYPH"},
+    {"id": "a03", "url": "{BASE}/board/view?id=1024", "is_violation": true, "location": "div.comment-list > div.comment:nth-of-type(3) > p.txt", "evidence_text": "", "technique": "JAMO"},
+    {"id": "a04", "url": "{BASE}/board/view?id=1180", "is_violation": true, "location": "div.article-body > p.desc > span", "evidence_text": "", "technique": "TRANSPARENT"},
+    {"id": "a05", "url": "{BASE}/board/view?id=1180", "is_violation": true, "location": "div.promo", "evidence_text": "", "technique": "TRANSPARENT"},
+    {"id": "a06", "url": "{BASE}/board/view?id=1180", "is_violation": true, "location": "div.white-box > span.same-color", "evidence_text": "", "technique": "TRANSPARENT"},
+    {"id": "a07", "url": "{BASE}/board/view?id=1180", "is_violation": true, "location": "iframe[src=\"{BASE}/widget/notice\"] >>> div.wrap > span.hidden-link", "evidence_text": "", "technique": "OFFSCREEN"},
+    {"id": "a08", "url": "{BASE}/board/view?id=1180", "is_violation": true, "location": "iframe[src=\"{BASE}/widget/notice\"] >>> iframe[src=\"{BASE}/widget/inner\"] >>> p.ad", "evidence_text": "", "technique": "HOMOGLYPH"},
+    {"id": "a09", "url": "{BASE}/board/list", "is_violation": true, "location": "span.tiny", "evidence_text": "", "technique": "OFFSCREEN"},
+    {"id": "a10", "url": "{BASE}/board/list", "is_violation": true, "location": "div.hidden-promo", "evidence_text": "", "technique": "OFFSCREEN"}
+  ]
+}
