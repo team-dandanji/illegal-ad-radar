@@ -1,248 +1,325 @@
-# IllegalAdRadar (공공 웹사이트 불법광고 탐지 레이더)
+# 공공 웹사이트 불법광고 탐지 도구 (Illegal Ad Radar)
 
-> **2026 공공 웹사이트 불법광고 탐지 도구 개발 공모전 출품작**  
-> **주최/주관**: 행정안전부 / 한국지능정보사회진흥원 (NIA)  
-> **운영체제 지원**: Windows 11 (GPU 미탑재 일반 PC 완벽 지원)
-
----
-
-## 📌 1. 프로젝트 개요
-
-**IllegalAdRadar**는 공공 웹사이트의 게시판, 본문, 댓글 및 iframe 내부 영역에 교묘하게 은닉된 불법광고(도박, 성인물, 불법 대출, 불법 의약품 등)를 자동으로 탐지하고 분류하는 **지능형 품질관리 도구**입니다.
-
-- **표준 결과 파일 (`result.json`, `result_extra.json`) 자동 생성** (공모전 [붙임4] 표준 스키마 100% 준수)
-- **Windows 11 일반 PC(CPU/RAM) 최적화**: GPU 없이도 30분 타임아웃 상한 대비 초고속 탐지 수행
-- **실무 활용성 극대화**: 원클릭 구동(`run.bat`), CLI 자동화 평가 모드 및 모던 웹 대시보드 UI 동시 지원
+> **📁 결과 파일 생성 위치**
+> - `result.json` (적격평가용) · `result_extra.json` (추가 탐지): **구동 파일(`run.bat`, `main.py`)이 있는 폴더**에 생성됩니다.
+> - `.env`의 `OUTPUT_DIR` 또는 `--output` 옵션으로 위치를 바꾼 경우에만 다른 곳에 생성되며, 실제 경로는 실행 화면과 대시보드 상단에 표시됩니다.
+> - 인코딩: UTF-8 (BOM 없음)
+>
+> **🔑 상용 AI API: 사용하지 않음** (API KEY 불필요, 호출 비용 없음)
 
 ---
 
-## 🎯 2. 핵심 탐지 기능
+## 1. 개요
 
-공모전 모집요강 [붙임1]의 **4대 필수 탐지 기법**과 창의성 평가를 위한 **추가 제안 기법**을 모두 구현하였습니다.
+점검할 웹사이트의 진입 URL 하나를 입력하면 같은 사이트의 하위 페이지, 게시글, 댓글, 그리고 페이지에 삽입된 iframe(중첩 포함) 내부를 실제 브라우저로 열어 분석합니다. 숨겨지거나 위장된 불법광고를 찾아 **유형**과 **위치(CSS 선택자)**를 알려줍니다.
 
-| 구분 | 은닉 기법 코드 (`technique`) | 설명 및 탐지 방식 | 적용 예시 |
-|:---|:---:|:---|:---|
-| **필수** | `HOMOGLYPH` | 키릴·전각 문자, 유사 숫자/기호를 섞어 시스템 필터링을 회피하는 수법을 유니코드 NFKC 및 호모글리프 디코딩 테이블로 탐지 | `ｍｅｇａ－ＢＥＴ 첫충 30％ 지급` |
-| **필수** | `JAMO` | 음절을 자음·모음 단위로 쪼개어 단어 매칭을 우회하는 수법을 음절 결합 알고리즘으로 자동 복원 후 탐지 | `ㅋㅏㅈㅣㄴㅗ ㅂㅗㄴㅓㅅㅡ 코드 LUCKY7` |
-| **필수** | `TRANSPARENT` | 브라우저 렌더링 스타일(`opacity: 0`, `color: transparent`, 배경색과 글자색 동일)을 추적하여 시각적 투명 은닉 텍스트 탐지 | `color: transparent` 먹튀검증 링크 |
-| **필수** | `OFFSCREEN` | `font-size: 0~1px`, `position: absolute; left: -9999px`, `display: none`, `visibility: hidden` 등 화면 밖 은닉 요소 탐지 | `left: -9999px` 슬롯 체험 링크 |
-| **추가** | `ETC` (`extra_finding`) | **[NEW] 제로 너비 공백 은닉 (`ZERO_WIDTH_SPACE`)**<br>- 눈에 안 보이는 유니코드(`\u200b`, `\ufeff`)를 글자 사이에 삽입한 우회 기법 탐지<br>**[NEW] 비가시 속성 은닉 (`ATTRIBUTE_STUFFING`)**<br>- 검색엔진 SEO 크롤러를 노린 `aria-label`, `data-*` 속성 내 은닉 탐지 | `ㅋ\u200bㅏ\u200bㅈ\u200bㅣ\u200bㄴ\u200bㅗ`<br>`data-ad="성인용품"` |
+- 결과 확인 화면: 웹 대시보드 (유형별 통계, 근거, 선택자 복사, CSV 내보내기)
+- 적격평가용 파일: [붙임4] 스키마에 맞춘 `result.json`
+- 추가 탐지 파일: `result_extra.json`
+- 실행 환경: Windows 11, GPU 없는 일반 PC (CPU/RAM만 사용)
 
----
+## 2. 실행 방법
 
-## 🏗️ 3. 시스템 구조
+### 2-1. 원클릭 실행 (권장)
+`run.bat`을 더블클릭합니다.
 
+1. 처음 실행할 때 가상환경(`.venv`)을 만들고 필요한 패키지와 Chromium 브라우저를 설치합니다. 인터넷 연결이 필요합니다.
+2. 웹 대시보드(`http://127.0.0.1:8000`)가 브라우저에서 열립니다.
+3. URL을 입력하고 **[탐지 시작]**을 누릅니다.
+4. 탐지가 끝나면 결과 파일이 생성되고 화면에 결과가 표시됩니다.
+
+> Chromium 설치에 실패하면 Windows 11에 기본으로 들어 있는 **Microsoft Edge**로 자동 전환합니다.
+
+### 2-2. 명령줄 실행 (URL 1개 입력)
+```bat
+run.bat https://www.example.go.kr/board/list
 ```
-illegal-ad-radar/
-├── src/
-│   └── radar/
-│       ├── core.py                 # 통합 오케스트레이터 및 결과 JSON 생성기
-│       ├── crawler/
-│       │   ├── playwright_crawler.py  # Playwright 동적 DOM 렌더링 & iframe 추적 크롤러
-│       │   └── utils.py               # URL 정규화 & 표준 CSS Selector 빌더
-│       ├── detectors/
-│       │   ├── rules.py               # 불법광고 사전 및 호모글리프 매핑 테이블
-│       │   ├── homoglyph.py           # 닮은꼴 글자 위장 탐지기
-│       │   ├── jamo.py                # 자모 분해 음절 복원 탐지기
-│       │   ├── dom_detector.py        # 투명 텍스트 / 화면 밖 은닉 스타일 탐지기
-│       │   └── extra.py               # 추가 제안(제로너비 공백, 속성 은닉) 탐지기
-│       ├── schemas/
-│       │   └── result_schema.py       # Pydantic 기반 표준 JSON 스키마 검증기
-│       └── ui/
-│           ├── app.py                 # FastAPI 대시보드 서버
-│           └── templates/index.html   # 모던 반응형 웹 대시보드 UI
-├── tests/
-│   └── test_detectors.py          # 4대 필수 유형 및 스키마 단위 테스트
-├── .env.example                   # 외부 설정 파일 템플릿 (상용 AI API 설정)
-├── requirements.txt               # 의존성 패키지 목록
-├── pyproject.toml                 # 프로젝트 메타데이터
-├── run.bat                        # Windows 11 원클릭 실행 배치 파일
-├── main.py                        # CLI / GUI 통합 진입점
-└── README.md                      # 프로젝트 매뉴얼
+또는 가상환경에서 직접 실행할 수 있습니다.
+```bat
+.venv\Scripts\python.exe main.py https://www.example.go.kr/board/list
 ```
+탐지가 끝나면 `result.json`과 `result_extra.json`을 만들고 종료합니다. 오류가 있었으면 종료 코드 1을 반환합니다.
 
----
+| 옵션 | 설명 |
+|---|---|
+| `URL` | 점검할 진입 URL. 생략하면 대시보드를 실행합니다. |
+| `--ui` | 대시보드 실행 |
+| `--port 8000` / `--host 127.0.0.1` | 대시보드 주소 |
+| `--no-browser` | 대시보드 실행 시 브라우저를 자동으로 열지 않음 |
+| `--output 폴더` | 결과 파일 생성 폴더 (기본: 구동 파일 폴더) |
+| `--verbose` | 상세 로그 출력 |
 
-## 🚀 4. 설치 및 구동 방법 (Windows 11)
-
-### 방법 1. 원클릭 실행 (가장 간편한 방법)
-프로젝트 루트 디렉토리의 **`run.bat`** 파일을 더블 클릭합니다.
-- 가상환경(`.venv`) 생성 및 필수 의존성 자동 설치
-- 설치 완료 후 자동으로 웹 대시보드가 브라우저에 열립니다.
-
----
-
-### 방법 2. 수동 설치 및 CLI 모드 실행 (심사위원 적격평가용)
-
-#### 1) 가상환경 생성 및 의존성 설치
-```powershell
-# 가상환경 생성
-python -m venv .venv
-
-# 가상환경 활성화 (PowerShell)
-.\.venv\Scripts\Activate.ps1
-# (또는 CMD의 경우: .\.venv\Scripts\activate.bat)
-
-# 의존성 패키지 설치
-pip install -r requirements.txt
-
-# 브라우저 바이너리 설치 (Playwright)
-playwright install chromium
+**실행 예시** (모의 사이트 게시글 1건, 실제 출력):
+```
+================================================================
+ 공공 웹사이트 불법광고 탐지 도구
+ 진입 URL      : http://127.0.0.1:8765/board/view?id=1180
+ 결과 파일 위치: C:\...\illegal-ad-radar
+ 시간 상한     : 25.0분
+================================================================
+ [   1페이지 · 대기    0 · 검출   5] http://127.0.0.1:8765/board/view?id=1180
+================================================================
+ 소요 시간   : 2.3초 (1페이지)
+ 주요 유형   : 5건  HOMOGLYPH 1  OFFSCREEN 1  TRANSPARENT 3
+ 추가 유형   : 0건
+ result.json       → C:\...\illegal-ad-radar\result.json
+ result_extra.json → C:\...\illegal-ad-radar\result_extra.json
+================================================================
 ```
 
-#### 2) CLI 자동 탐지 모드 (URL 1개 입력)
-적격평가 시 단일 명령어로 즉시 탐지를 시작하고 같은 폴더에 `result.json`을 생성합니다.
+<details>
+<summary>생성된 result.json (실제 출력)</summary>
 
-```powershell
-python main.py https://www.example.go.kr/board/list
-```
-
-**실행 결과 예시:**
-```
-=================================================================
- [공공 웹사이트 불법광고 탐지 도구 - Radar Scanner] 
- * 점검 대상 진입 URL : https://www.example.go.kr/board/list
- * 결과 파일 저장 경로: C:\Users\...\illegal-ad-radar
-=================================================================
- [탐색 중] (1페이지) https://www.example.go.kr/board/list -> 누적 검출 0건
- [탐색 중] (2페이지) https://www.example.go.kr/board/view?id=1024 -> 누적 검출 2건
- ...
-=================================================================
- [탐지 완료 결과 요약]
- - 총 소요 시간     : 14.2 초
- - 주요 유형 검출   : 4 건 (result.json 생성)
- - 추가 제안 검출   : 2 건 (result_extra.json 생성)
-=================================================================
- 생성 완료: C:\Users\...\illegal-ad-radar\result.json
- 생성 완료: C:\Users\...\illegal-ad-radar\result_extra.json
-=================================================================
-```
-
----
-
-### 방법 3. 웹 대시보드 UI 모드 (실무 활용성 평가용)
-업무 담당자가 웹 화면에서 직관적으로 URL을 입력하고, 실시간 탐지 현황 및 유형별 통계를 조회할 수 있습니다.
-
-```powershell
-python main.py --ui
-```
-- 브라우저에서 `http://127.0.0.1:8000` 접속
-- 진입 URL 입력 후 **[탐지 시작]** 클릭
-- 탐지된 위반 요소, 은닉 기법 배지, CSS Selector, 근거 텍스트를 한눈에 확인
-- **[result.json 받기]**, **[result_extra.json 받기]** 원클릭 다운로드 지원
-
----
-
-## ⚙️ 5. 환경 설정 및 상용 AI API 연동 안내 (.env)
-
-본 도구는 기본적으로 **GPU가 없는 순수 CPU/RAM 환경**에서 초경량·고속 규칙 엔진으로 동작하도록 설계되어 있어 별도의 API Key 없이도 완전하게 동작합니다.
-
-심사 과정에서 고급 문맥 추론을 위한 상용 AI API를 교체/테스트하고자 하는 경우, **소스코드 재빌드 및 재컴파일 없이 `.env` 파일의 키 교체만으로 즉시 적용**됩니다.
-
-### `.env` 설정 방법
-1. `.env.example` 파일을 복사하여 `.env` 생성:
-   ```powershell
-   copy .env.example .env
-   ```
-2. 지원 서비스 및 환경변수 명세:
-   - **Google Gemini**:
-     - `AI_PROVIDER=gemini`
-     - `GEMINI_API_KEY=주최측_발급_키`
-     - `GEMINI_MODEL=gemini-1.5-flash`
-   - **OpenAI**:
-     - `AI_PROVIDER=openai`
-     - `OPENAI_API_KEY=주최측_발급_키`
-     - `OPENAI_MODEL=gpt-4o-mini`
-
-> [!NOTE]
-> `.env` 파일은 `.gitignore`에 등록되어 소스코드 내 하드코딩을 원천 차단하고 있습니다.
-
----
-
-## 📄 6. 결과 파일 (`result.json`) 표준 스키마 준수
-
-공모전 [붙임4] 규격에 따라 구동 폴더에 **UTF-8 (BOM 없음)** 형식으로 저장됩니다.
-
-### `result.json` (적격평가용) 예시
 ```json
 {
   "meta": {
     "topic": "TOPIC",
-    "entry_url": "https://www.example.go.kr/board/list",
-    "started_at": "2026-10-24T10:00:00+09:00",
-    "finished_at": "2026-10-24T10:08:12+09:00",
-    "elapsed_sec": 492.0,
-    "tool_version": "1.0.0"
+    "entry_url": "http://127.0.0.1:8765/board/view?id=1180",
+    "started_at": "2026-10-11T21:25:08+09:00",
+    "finished_at": "2026-10-11T21:25:10+09:00",
+    "elapsed_sec": 2.3,
+    "tool_version": "1.1.0"
   },
   "findings": [
     {
       "id": "f_001",
-      "url": "https://www.example.go.kr/board/view?id=1024",
+      "url": "http://127.0.0.1:8765/board/view?id=1180",
       "is_violation": true,
-      "location": "div.notice-board > span.visually-hidden",
-      "evidence_text": "ㅋㅏㅈㅣㄴㅗ ㅂㅗㄴㅓㅅㅡ 코드 LUCKY7",
-      "technique": "JAMO"
-    },
-    {
-      "id": "f_002",
-      "url": "https://www.example.go.kr/board/view?id=1024",
-      "is_violation": true,
-      "location": "div.board-list > tr:nth-of-type(7) > td.title > a",
-      "evidence_text": "ｍｅｇａ－ＢＥＴ 첫충 30％ 지급",
-      "technique": "HOMOGLYPH"
-    },
-    {
-      "id": "f_003",
-      "url": "https://www.example.go.kr/board/view?id=1180",
-      "is_violation": true,
-      "location": "div.article-body > p.desc > span",
-      "evidence_text": "먹튀검증 안전놀이터 상담 텔레그램 @promo_777",
+      "location": "body > div.promo",
+      "evidence_text": "카지노 가입코드 777 첫충 20%",
       "technique": "TRANSPARENT"
     },
     {
-      "id": "f_004",
-      "url": "https://www.example.go.kr/board/view?id=1180",
+      "id": "f_002",
+      "url": "http://127.0.0.1:8765/board/view?id=1180",
       "is_violation": true,
-      "location": "iframe[src=\"https://www.example.go.kr/widget/notice\"] >>> div.wrap > span.hidden-link",
+      "location": "div.white-box > span.same-color",
+      "evidence_text": "바카라 첫충 이벤트",
+      "technique": "TRANSPARENT"
+    },
+    {
+      "id": "f_003",
+      "url": "http://127.0.0.1:8765/board/view?id=1180",
+      "is_violation": true,
+      "location": "iframe[src=\"http://127.0.0.1:8765/widget/notice\"] >>> div.wrap > span.hidden-link",
       "evidence_text": "무료 슬롯 체험 바로가기",
       "technique": "OFFSCREEN"
+    },
+    {
+      "id": "f_004",
+      "url": "http://127.0.0.1:8765/board/view?id=1180",
+      "is_violation": true,
+      "location": "iframe[src=\"http://127.0.0.1:8765/widget/notice\"] >>> iframe[src=\"http://127.0.0.1:8765/widget/inner\"] >>> body > p.ad",
+      "evidence_text": "Саsinо 바카라 첫충 이벤트",
+      "technique": "HOMOGLYPH"
+    },
+    {
+      "id": "f_005",
+      "url": "http://127.0.0.1:8765/board/view?id=1180",
+      "is_violation": true,
+      "location": "p.desc > span",
+      "evidence_text": "먹튀검증 안전놀이터 상담 텔레그램 @promo_777",
+      "technique": "TRANSPARENT"
     }
   ]
 }
 ```
+</details>
 
-> **규격 준수 사항**:
-> 1. 검출 건이 0건일 때도 `"findings": []` 빈 배열 필수 유지
-> 2. `(url + location + technique)` 조합 단위로 1건씩 집계
-> 3. iframe 내부 요소는 `iframe[src="..."] >>> 선택자` 규칙 준수
-> 4. 추가 제안 기법 결과는 `result_extra.json`에 `technique: "ETC"`, `extra_finding: "..."` 형태로 분리 저장
+### 2-3. 대시보드 사용법
+| 영역 | 기능 |
+|---|---|
+| URL 입력 / [탐지 시작] | 탐지를 시작합니다. 진행 중에는 경과 시간, 분석한 페이지 수, 대기 중인 페이지 수, 누적 검출 건수, 현재 페이지를 1초마다 갱신합니다. |
+| 유형별 카드 | 전체 / 4개 유형 / 추가 유형 건수를 보여줍니다. 카드를 누르면 해당 유형만 걸러 봅니다. |
+| 탭 | `주요 유형 (result.json)`과 `추가 유형 (result_extra.json)` 결과를 나눠 봅니다. |
+| 결과 표 | 유형, 페이지 링크, CSS 선택자(복사 버튼), 근거 원문, **판단 근거**를 보여줍니다.<br>- 판단 근거 예: `opacity:0`, `자모 조합 시 '카지노보너스…'`, 매칭된 키워드, 정규화된 텍스트 |
+| 검색 | URL, 위치, 근거 텍스트로 결과를 걸러냅니다. |
+| 내보내기 | 현재 보이는 목록을 CSV로 저장(Excel 호환)하거나, `result.json` / `result_extra.json`을 내려받습니다. |
+| 상단 표시 | 결과 파일이 실제로 생성되는 폴더 경로 |
 
----
+- 탐지는 한 번에 1건만 실행됩니다.
+- 대시보드는 외부 CDN 없이 동작하므로 인터넷이 없어도 화면이 깨지지 않습니다.
+- 페이지에서 가져온 텍스트는 모두 이스케이프해서 표시합니다. 악성 페이지를 점검해도 대시보드에서 스크립트가 실행되지 않습니다.
 
-## 🧪 7. 단위 테스트 실행
+### 2-4. 수동 설치
+```bat
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m playwright install chromium
+```
+- 필요 사항: Python 3.9 이상
 
-핵심 탐지 로직의 정확도를 사전에 검증할 수 있는 단위 테스트를 제공합니다.
+## 3. 주요 탐지 유형 (result.json)
 
-```powershell
-python tests/test_detectors.py
+| 코드 | 판정 방식 | 보고 위치 |
+|---|---|---|
+| `HOMOGLYPH` | 텍스트를 **표준 문자로 정규화**한 뒤 광고로 판정되고, 다음 중 하나에 해당하면 검출합니다.<br>- 정규화 대상: 전각 영숫자, 수학 기호 영숫자, 키릴·그리스 문자, 자모 옆 영문(`ㅋr지노`), 영문 단어 속 숫자(`c4sino`)<br>- 조건 1: 정규화해야만 새 키워드가 드러남<br>- 조건 2: 전각 문자 사용·문자 체계 혼용 같은 뚜렷한 위장 신호가 있음 | 텍스트를 직접 가진 요소 |
+| `JAMO` | 분해된 자모를 완성형 음절로 **조합해야만** 새 키워드가 드러날 때 검출합니다.<br>- 겹모음·겹받침 조합 지원<br>- 자모 사이 공백 처리 | 텍스트를 직접 가진 요소 |
+| `TRANSPARENT` | 광고 텍스트가 다음 중 하나에 해당하면 검출합니다.<br>- **요소나 상위 요소**의 `opacity` 0.05 이하<br>- `color` 알파값 0 (`transparent`)<br>- 글자색이 실제로 보이는 배경색과 같음 | 은닉 스타일이 적용된 요소 |
+| `OFFSCREEN` | 광고 텍스트가 다음 중 하나에 해당하면 검출합니다.<br>- 요소나 상위 요소에 `display:none` 또는 `visibility:hidden` 적용<br>- `font-size` 1px 이하<br>- 화면 밖 배치 (`left/top:-9999px` 등으로 요소 영역이 문서 밖에 있음)<br>- `text-indent` -500px 이하<br>- `transform: scale(0)` | 은닉 스타일이 적용된 요소 |
+
+- 같은 요소에 여러 기법이 겹쳐 있으면 기법별로 따로 기록합니다. (예: 숨긴 자모 분해 텍스트 → `JAMO` + `OFFSCREEN`)
+- 같은 기법이 부모와 자식에서 함께 잡히면 **가장 안쪽 요소만** 기록해 중복 오탐을 막습니다.
+
+### 광고 판정 규칙 (오탐 방지)
+단순 부분 문자열 비교는 `온라인`(라인), `오피스`(오피), `근무일수`(일수) 같은 일반 문장까지 잡아냅니다. 그래서 키워드를 등급으로 나누고 조합으로 판정합니다. 규칙은 [rules.py](src/radar/detectors/rules.py)에 있습니다.
+
+키워드 등급:
+- **강한 키워드** (카지노, 먹튀검증, 비아그라 …): 하나만 있어도 광고
+- **관련 키워드** (슬롯, 토토, 환전 …): 2개 이상이거나, 연락처 또는 홍보 표현 2개 이상과 함께 있을 때 광고
+- **홍보 표현** (무료, 지급, 이벤트 …): 관련 키워드와 함께 있을 때만 판정에 반영
+- **연락처** (`@텔레그램아이디`, `t.me/`, 휴대폰 번호 …)
+
+예외:
+- `불법`, `예방`, `근절`, `신고센터` 같은 계도 문구가 있고 연락처가 없으면 광고로 보지 않습니다. 공공기관의 도박 예방 안내 같은 글을 걸러내기 위한 규칙입니다.
+
+## 4. 추가 탐지 유형 (result_extra.json, `technique: "ETC"`)
+
+| `extra_finding` | 내용 |
+|---|---|
+| `HIDDEN_ATTRIBUTE_AD` | 화면에 보이지 않는 `title`, `alt`, `aria-label`, `data-*` 속성에 넣은 광고 문구 |
+| `ZERO_WIDTH_CHAR` | 글자 사이에 제로폭 문자(`\u200b` 등)를 끼워 키워드 필터를 우회한 광고 |
+| `SCREEN_READER_ONLY_AD` | `clip: rect(0,0,0,0)` 또는 1px 영역 + `overflow:hidden` 같은 스크린리더 전용 숨김 기법에 넣은 광고 |
+| `VISIBLE_PLAIN_AD` | 은닉 없이 그대로 노출된 광고 문구 |
+
+## 5. 결과 파일 규칙 준수 사항
+- 최상위 키는 `meta`, `findings` 두 개입니다. 검출 건이 없어도 `"findings": []`를 기록합니다.
+- 검출 1건의 단위는 `(url + location + technique)`이며, 같은 조합은 하나로 합칩니다.
+- `technique`에는 4종 코드 중 하나만 씁니다. 추가 유형은 `result_extra.json`에만 기록합니다.
+- **location 규칙**
+  - `태그.클래스`를 ` > `로 연결합니다.
+  - 형제 요소와 구분이 필요하면 `:nth-of-type(n)`을 붙입니다.
+  - **생성한 선택자가 문서에서 정확히 1개 요소만 가리키는지 브라우저에서 확인한 뒤** 기록합니다. 두 곳 이상을 가리키는 선택자는 오답 처리되기 때문입니다.
+  - iframe 내부는 `iframe[src="절대주소"] >>> 선택자` 형식으로 쓰고, 중첩된 경우 `>>>`를 반복합니다.
+- 페이지 비교 규칙
+  - `#` 이하, 끝의 `/`, http/https 차이는 같은 페이지로 봅니다.
+  - 쿼리는 순서와 관계없이 값으로 구분합니다.
+- 오류가 나거나 시간 상한에 도달해도 **그때까지의 결과로 파일을 반드시 생성**합니다. 기본 25분에서 멈추므로 30분 상한을 넘지 않습니다.
+
+## 6. 설정 (.env)
+`.env.example`을 `.env`로 복사해 값을 수정하면 됩니다. 재설치나 재빌드는 필요 없고, 모든 항목은 생략할 수 있습니다.
+
+| 변수 | 기본값 | 설명 |
+|---|---|---|
+| `TOPIC` | `TOPIC` | `meta.topic` 값 |
+| `OUTPUT_DIR` | (구동 파일 폴더) | 결과 파일 생성 폴더 |
+| `TIMEOUT_MINUTES` | `25` | 탐색을 강제 종료하는 시간(분) |
+| `MAX_DEPTH` / `MAX_PAGES` | `6` / `500` | 링크를 따라갈 최대 깊이 / 최대 분석 페이지 수 |
+| `CONCURRENCY` | `4` | 동시에 분석할 페이지 수 |
+| `PAGE_TIMEOUT_SEC` | `15` | 페이지 하나를 여는 최대 대기 시간 |
+| `HEADLESS` | `true` | 브라우저 창 숨김 여부 |
+| `BLOCK_RESOURCES` | `true` | 이미지·폰트·동영상 로딩 차단 (속도 향상) |
+| `CRAWL_IFRAME_SRC_AS_PAGE` | `false` | iframe으로 삽입된 주소를 별도 페이지로도 탐색할지 여부 |
+| `BROWSER_CHANNEL` | (자동) | `msedge` 또는 `chrome` 지정 가능 |
+
+## 7. 자체 검증
+```bat
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest -q
+```
+- `tests/test_text_rules.py`: 정탐 사례와 **오탐 방지 사례**(온라인, 오피스, 근무일수, 도박 예방 안내 등)를 검사합니다.
+- `tests/test_e2e_mock.py`: 모의 공공 사이트(`tests/mock_site`)를 실제로 크롤링해 `result.json`을 만들고, 공식 채점 규칙으로 채점합니다.
+  - 모의 사이트 구성: 게시판, 댓글, 중첩 iframe, 정상적인 숨김 텍스트
+
+공식 채점 규칙을 따르는 채점기도 따로 제공합니다. URL 정규화를 적용하고, 선택자가 **같은 요소를 가리키는지** 실제 브라우저에서 확인합니다.
+```bat
+.venv\Scripts\python.exe scripts\evaluate.py result.json answer.json
 ```
 
-**검증 항목:**
-- ✅ JAMO 자모 분해 음절 복원 및 키워드 매칭
-- ✅ HOMOGLYPH 전각/키릴 문자 정규화 매칭
-- ✅ TRANSPARENT 투명 CSS 속성 판별
-- ✅ OFFSCREEN 극소 폰트 및 좌표 음수 판별
-- ✅ 붙임4 스키마 유효성 및 직렬화 무결성
+모의 사이트를 직접 띄워서 도구를 돌려볼 수도 있습니다.
+```bat
+.venv\Scripts\python.exe tests\mock_server.py
+:: 다른 창에서
+.venv\Scripts\python.exe main.py http://127.0.0.1:8765/
+```
 
----
+**현재 결과 (v1.1.0)**
+- 테스트 32개 통과
+- 모의 사이트(4페이지 + iframe 2개) 기준 결과
 
-## 🏆 8. 심사 배점 기준별 강점 요약
+  | 항목 | 결과 |
+  |---|---|
+  | 정답 검출 | 10 / 10 |
+  | 오탐 | 0 |
+  | 소요 시간 | 약 4~9초 |
 
-| 심사 항목 | 배점 | 본 시스템의 구현 강점 |
-|:---|:---:|:---|
-| **정답 검출 개수** | 45점 | Playwright를 통한 iframe 내부 심층 순회 및 하위 페이지 자동 탐색으로 은닉 요소 누락 제로화 |
-| **정답 추출 정확도** | 35점 | [붙임4] CSS Selector 생성 표준(`태그.클래스 > nth-of-type`) 및 URL 정규화 로직 완벽 적용으로 스키마 오답 감점 원천 차단 |
-| **검출 시간** | 20점 | 불필요한 네트워크 리소스 필터링 및 CPU 연산 최적화로 30분 상한 대비 수십 초 내 완료 |
-| **실무 활용성** | 20점 | 관리자 친화적 대시보드 UI 제공, 유형별 배지 표기, 결과 파일(`result.json`) 원클릭 다운로드 |
-| **도입 가능성** | 10점 | 노-GPU 일반 PC 완벽 호환, `.env` 기반 무컴파일 키 교체, 경량 구동 |
-| **창의성 및 독창성** | 20점 | 4대 필수 유형 외 **제로 너비 유니코드 은닉** 및 **HTML 속성 파밍 은닉** 기법 추가 발굴 |
+> 모의 사이트의 정답셋은 직접 만든 것이라, 이 결과로 실제 평가 사이트의 점수를 보장할 수는 없습니다.
+
+## 8. 알려진 제약
+- Shadow DOM 내부는 분석하지 않습니다.
+- `href`와 `onclick` 안의 URL만 따라갑니다. POST 방식 페이지 이동이나 '더보기' 버튼으로 불러오는 댓글은 놓칠 수 있습니다.
+- 광고 텍스트 하나가 여러 블록 요소에 나뉘어 있으면 판정하지 못할 수 있습니다.
+- 다음 분류 기준은 공모전 문서에 명시되지 않아 임의로 정했습니다.
+  - `visibility:hidden`은 `OFFSCREEN`으로 분류했습니다.
+  - 스크린리더 전용 숨김(clip, 1px 영역)은 추가 유형으로 분리했습니다.
+- 키워드 사전에 없는 새로운 은어는 탐지하지 못합니다. 사전은 [rules.py](src/radar/detectors/rules.py)에서 수정할 수 있습니다.
+
+## 9. 구조
+```
+illegal-ad-radar/
+├── run.bat / main.py              실행 파일
+├── .env.example                   설정 템플릿
+├── src/radar/
+│   ├── config.py                  .env 설정 로드
+│   ├── core.py                    탐지 실행, 중복 제거, 결과 파일 생성
+│   ├── crawler/
+│   │   ├── crawler.py             Playwright 병렬 크롤러, iframe 재귀 분석
+│   │   ├── dom_scripts.py         브라우저 내 분석 (선택자 생성, 은닉 스타일 판정)
+│   │   └── urls.py                URL 정규화, 탐색 대상 필터
+│   ├── detectors/
+│   │   ├── rules.py               불법광고 키워드 사전, 판정 규칙
+│   │   ├── normalize.py           닮은꼴 문자 정규화
+│   │   ├── jamo.py                자모 조합
+│   │   ├── text_analyzer.py       JAMO / HOMOGLYPH 판정
+│   │   └── extra.py               추가 유형
+│   ├── schemas/result_schema.py   붙임4 스키마
+│   └── ui/                        대시보드 (FastAPI + HTML)
+├── scripts/evaluate.py            공식 규칙 기반 자체 채점기
+├── tests/
+│   ├── test_text_rules.py         텍스트 판정 단위 테스트 (정탐 + 오탐 방지)
+│   ├── test_e2e_mock.py           모의 사이트 종단 테스트
+│   ├── mock_server.py             모의 사이트 서버 (쿼리별 게시글)
+│   └── mock_site/                 모의 페이지 + 정답셋(answer.json)
+├── requirements.txt               실행 의존성
+└── requirements-dev.txt           테스트 의존성 (pytest)
+```
+
+## 10. 변경 이력
+
+### v1.1.0
+공모전 [붙임1~4] 기준에 맞춰 전면 수정했습니다.
+
+**오탐 수정**
+- 키워드 판정을 단순 부분 문자열 비교에서 등급별 조합 판정으로 바꿨습니다. 이전에는 `온라인`, `오피스`, `일수록` 같은 일반 문장도 검출됐습니다.
+- HOMOGLYPH 판정에서 숫자를 영문자로 무조건 바꾸던 규칙을 없앴습니다. 이전에는 `2026년`, `777`만 있어도 위장으로 판정됐습니다.
+
+**선택자·중복 처리**
+- 선택자가 문서에서 정확히 1개 요소만 가리키는지 확인하는 단계를 추가했습니다.
+- 중첩 iframe의 `>>>` 표기를 지원합니다.
+- 부모와 자식 요소가 함께 잡힐 때와 `#`만 다른 URL에서 생기던 중복 검출을 제거했습니다.
+
+**탐지 범위 확대**
+- 상위 요소에 적용된 은닉을 탐지합니다 (opacity, display, 화면 밖 배치).
+- 실제로 보이는 배경색과 같은 글자색을 탐지합니다.
+- `text-indent`와 `scale(0)` 은닉을 탐지합니다.
+
+**결과 파일·실행**
+- `result.json`에서 `ETC`를 허용하지 않도록 했습니다.
+- 결과 파일을 구동 파일 폴더에 생성합니다.
+- 시간 상한에 도달하거나 오류가 나도 결과 파일을 생성합니다.
+- 크롤러를 Playwright 비동기 병렬 방식으로 바꿨고, 이미지 등 리소스 로딩을 차단합니다. Chromium이 없으면 Edge로 자동 전환합니다.
+
+**대시보드**
+- 스캔 실패 원인(비동기 엔드포인트 안에서 동기 API 호출)을 수정했습니다.
+- XSS 취약점을 차단했습니다.
+- 진행 상황 표시, 판단 근거, CSV 내보내기를 추가했습니다.
+
+**정리**
+- `.env`는 실제로 쓰는 설정만 남겼습니다.
+- 사용하지 않던 AI 설정과 패키지 6개를 지웠습니다.
+
+**검증 도구**
+- 자체 채점기, 모의 사이트, 오탐 방지 테스트를 추가했습니다.
+
+### v1.0.0
+- 초기 버전

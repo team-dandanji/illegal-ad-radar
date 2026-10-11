@@ -1,81 +1,92 @@
 """
-공공 웹사이트 불법광고 탐지 도구 진입점 (main.py)
-- CLI 모드: python main.py <URL>  (적격평가 자동화용)
-- UI 대시보드 모드: python main.py --ui (정성평가 및 사용자 실무용)
+공공 웹사이트 불법광고 탐지 도구 - 진입점
+
+  python main.py <URL>      : CLI 탐지 (result.json / result_extra.json 생성 후 종료)
+  python main.py            : 웹 대시보드 실행 (브라우저 자동 열림)
+  python main.py --ui       : 웹 대시보드 실행
 """
-import sys
-import os
 import argparse
+import logging
+import os
+import sys
+import threading
 import webbrowser
-from dotenv import load_dotenv
+from collections import Counter
 
-# .env 로드
-load_dotenv()
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(ROOT, "src"))
 
-# src 모듈 경로 추가
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
-
-from radar.core import IllegalAdRadar
-
-
-def run_cli(url: str, output_dir: str = "."):
-    print("=" * 65)
-    print(" [공공 웹사이트 불법광고 탐지 도구 - Radar Scanner] ")
-    print(f" * 점검 대상 진입 URL : {url}")
-    print(f" * 결과 파일 저장 경로: {os.path.abspath(output_dir)}")
-    print("=" * 65)
-
-    radar = IllegalAdRadar(output_dir=output_dir)
-
-    def print_progress(current_url, page_count, found_count):
-        print(f" [탐색 중] ({page_count}페이지) {current_url} -> 누적 검출 {found_count}건")
-
-    scan_result = radar.scan(url, progress_callback=print_progress)
-
-    print("\n" + "=" * 65)
-    print(" [탐지 완료 결과 요약]")
-    print(f" - 총 소요 시간     : {scan_result['elapsed_sec']} 초")
-    print(f" - 주요 유형 검출   : {scan_result['findings_count']} 건 (result.json 생성)")
-    print(f" - 추가 제안 검출   : {scan_result['extra_findings_count']} 건 (result_extra.json 생성)")
-    print("=" * 65)
-    print(f" 생성 완료: {os.path.abspath(scan_result['result_file'])}")
-    print(f" 생성 완료: {os.path.abspath(scan_result['extra_result_file'])}")
-    print("=" * 65)
-
-
-def run_ui(host: str = "127.0.0.1", port: int = 8000):
-    import uvicorn
-    url = f"http://{host}:{port}"
-    print("=" * 65)
-    print(f" 대시보드 웹 UI 서버 실행: {url}")
-    print(" 브라우저를 자동으로 엽니다...")
-    print("=" * 65)
+for _s in (sys.stdout, sys.stderr):
     try:
-        webbrowser.open(url)
+        _s.reconfigure(errors="replace")  # 콘솔 인코딩에서 표현 못하는 문자로 죽지 않도록
     except Exception:
         pass
-    uvicorn.run("radar.ui.app:app", host=host, port=port, reload=False)
+
+from radar.config import Settings  # noqa: E402
+from radar.core import IllegalAdRadar  # noqa: E402
 
 
-def main():
+def run_cli(url: str, settings: Settings) -> int:
+    print("=" * 64)
+    print(" 공공 웹사이트 불법광고 탐지 도구")
+    print(f" 진입 URL      : {url}")
+    print(f" 결과 파일 위치: {settings.output_dir}")
+    print(f" 시간 상한     : {settings.timeout_minutes}분")
+    print("=" * 64)
+
+    def progress(p: dict) -> None:
+        cur = (p.get("current_url") or "")[:90]
+        print(f"\r [{p.get('pages_done', 0):>4}페이지 · 대기 {p.get('queued', 0):>4} · 검출 {p.get('findings', 0):>3}] {cur:<90}",
+              end="", flush=True)
+
+    report = IllegalAdRadar(settings).scan(url, progress=progress)
+    print()
+    counts = Counter(f["technique"] for f in report["findings"])
+    print("=" * 64)
+    print(f" 소요 시간   : {report['meta']['elapsed_sec']}초 ({report['pages_visited']}페이지)")
+    print(f" 주요 유형   : {len(report['findings'])}건  " + "  ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    print(f" 추가 유형   : {len(report['extra_findings'])}건")
+    print(f" result.json       → {report['result_file']}")
+    print(f" result_extra.json → {report['extra_result_file']}")
+    if report["error"]:
+        print(f" [오류] {report['error']}")
+    print("=" * 64)
+    return 1 if report["error"] else 0
+
+
+def run_ui(host: str, port: int, open_browser: bool) -> None:
+    import uvicorn
+
+    from radar.ui.app import app
+
+    url = f"http://{host}:{port}"
+    print(f" 대시보드: {url}  (종료: Ctrl+C)")
+    if open_browser:
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    uvicorn.run(app, host=host, port=port, log_level="warning")
+
+
+def main() -> None:
     parser = argparse.ArgumentParser(description="공공 웹사이트 불법광고 탐지 도구")
-    parser.add_argument("entry_url", nargs="?", help="점검 대상 웹사이트 진입 URL")
-    parser.add_argument("--url", dest="opt_url", help="점검 대상 웹사이트 진입 URL")
-    parser.add_argument("--ui", action="store_true", help="웹 UI 대시보드 모드로 실행")
-    parser.add_argument("--host", default="127.0.0.1", help="UI 서버 호스트")
-    parser.add_argument("--port", type=int, default=8000, help="UI 서버 포트")
-    parser.add_argument("--output", default=".", help="result.json 생성 경로 (기본: 현재 폴더)")
-
+    parser.add_argument("url", nargs="?", help="점검 대상 웹사이트 진입 URL")
+    parser.add_argument("--ui", action="store_true", help="웹 대시보드 실행")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--no-browser", action="store_true", help="대시보드 실행 시 브라우저 자동 열기 안 함")
+    parser.add_argument("--output", help="결과 파일 생성 폴더 (기본: 구동 파일 폴더)")
+    parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
 
-    target_url = args.entry_url or args.opt_url
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.WARNING,
+                        format="%(levelname)s %(name)s: %(message)s")
+    settings = Settings.from_env()
+    if args.output:
+        from pathlib import Path
+        settings.output_dir = Path(args.output).resolve()
 
-    if args.ui or (not target_url and len(sys.argv) == 1):
-        run_ui(host=args.host, port=args.port)
-    elif target_url:
-        run_cli(target_url, output_dir=args.output)
-    else:
-        parser.print_help()
+    if args.url and not args.ui:
+        sys.exit(run_cli(args.url, settings))
+    run_ui(args.host, args.port, not args.no_browser)
 
 
 if __name__ == "__main__":
