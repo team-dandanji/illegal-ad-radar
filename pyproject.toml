@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "illegal-ad-radar"
-version = "1.1.0"
+version = "1.1.1"
 description = "공공 웹사이트 불법광고 자동 탐지 도구"
 readme = "README.md"
 requires-python = ">=3.9"
