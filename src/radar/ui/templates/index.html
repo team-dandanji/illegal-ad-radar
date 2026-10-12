@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>불법광고 탐지 레이더</title>
 <link rel="preload" href="/static/fonts/IBMPlexSansKR-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='116' fill='%232B4582'/%3E%3Crect x='52' y='80' width='312' height='272' rx='44' fill='%23FFFFFF'/%3E%3Crect x='52' y='148' width='312' height='32' fill='%232B4582'/%3E%3Ccircle cx='360' cy='360' r='124' fill='%23FFFFFF'/%3E%3Ccircle cx='360' cy='360' r='104' fill='%23E2580B'/%3E%3Ccircle cx='360' cy='360' r='54' fill='none' stroke='%23FFFFFF' stroke-width='28'/%3E%3Cpath d='M321.8 321.8L398.2 398.2' stroke='%23FFFFFF' stroke-width='28'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="/static/img/radar.svg">
 <style>
   /* 서체: 프로젝트에 포함된 파일을 사용합니다(오프라인에서도 동작). 라이선스는 static/fonts/OFL.txt */
   @font-face { font-family: 'IBM Plex Sans KR'; font-weight: 400; font-style: normal; font-display: swap;
@@ -15,249 +15,306 @@
   @font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-style: normal; font-display: swap;
     src: url('/static/fonts/IBMPlexMono-Regular.woff2') format('woff2'); }
 
-  /* ── 디자인 토큰 ───────────────────────────── */
+  /* ── 디자인 토큰 (Figma '좌측 현황 패널형') ─────────── */
   :root {
-    --navy: #14214D;          /* 제목·본문 글자, 선택된 버튼 */
-    --blue: #2B4582;          /* 주 색상: 탐지 시작 버튼, 아이콘 바탕 */
-    --sky: #DCE6FF;           /* 보조 면 */
-    --hero: #E8EFFB;          /* 상단 영역 바탕, 유형 배지 */
-    --bg: #F4F7FC;            /* 화면 바탕 */
-    --surface: #FFFFFF;       /* 카드 */
-    --text-sub: #4A5578;      /* 보조 글자 */
-    --text-body: #3B4668;     /* 설명 문장 */
-    --orange: #E2580B;        /* 경고 그래픽(점·배지) — 글자에는 쓰지 않음 */
-    --orange-text: #B8460A;   /* 경고 글자(건수) */
-    --count-bg: #FFEFE3;      /* 건수 말풍선 */
-    --evidence-bg: #FFF4EC;   /* 근거 원문 칸 */
-    --evidence-text: #8F3608; /* 근거 원문 글자 */
-    --line: #EEF1F7;
-    --on-accent: #FFFFFF;     /* 진한 면 위의 글자 */
-    --zero-bg: #EEF0F4;       /* 0건 말풍선 */
-    --tag-bg: #FFE7D6;        /* 아이콘 속 AD 칸 */
-    --orange-soft: #F2A779;   /* 레이더 그림의 약한 점 */
-    --radar-bg: #F5F8FE;      /* 레이더 그림 바탕 */
-    --radar-line: #C3D2EE;    /* 레이더 그림 원 */
-    --radar-axis: #D5E0F3;    /* 레이더 그림 십자선 */
-    --shadow-sm: 0 1px 2px rgba(20,33,77,.06), 0 4px 12px rgba(20,33,77,.06);
-    --shadow-card: 0 1px 2px rgba(20,33,77,.05), 0 6px 20px rgba(20,33,77,.06);
-    --shadow-input: 0 2px 4px rgba(20,33,77,.06), 0 12px 32px rgba(20,33,77,.08);
+    --bg: #F3F6FA;            /* 화면 바탕, 표 머리글 */
+    --surface: #FFFFFF;       /* 헤더·패널·입력칸 */
+    --line: #DCE3EC;          /* 모든 테두리·구분선 */
+    --ink: #172B48;           /* 제목·본문 글자 */
+    --muted: #607087;         /* 보조 글자 */
+    --blue: #173F80;          /* 주 색상: 탐지 시작, 선택된 탭, 건수 */
+    --blue-hover: #0F2E63;    /* 주 색상 버튼 위에 마우스를 올렸을 때 */
+    --tag: #EAF0F9;           /* 유형 배지, 선택된 행, 눌러 볼 수 있는 면 */
+    --field: #78869A;         /* 주소 입력칸 테두리 */
+    --on-accent: #FFFFFF;     /* 파란 면 위의 글자 */
+    --warn-bg: #FFF4EC;       /* 오류 안내 바탕 */
+    --warn-text: #8F3608;     /* 오류 안내 글자·테두리 */
     --font: 'IBM Plex Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
     --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+    --cols: 72px 108px minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1.4fr); /* 표 열 너비 */
   }
 
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--navy); font-family: var(--font); word-break: keep-all; } /* 한글이 낱말 중간에서 꺾이지 않게 */
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); word-break: keep-all; } /* 한글이 낱말 중간에서 꺾이지 않게 */
   button, input { font: inherit; color: inherit; }
   a { color: inherit; }
+  h1, h2, p { margin: 0; }
   :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
 
-  /* ── 상단 ─────────────────────────────────── */
-  .top { background: var(--hero); border-radius: 0 0 40px 40px; }
-  .top header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand small { display: block; font-size: 12px; font-weight: 500; color: var(--text-sub); }
-  .brand strong { display: block; font-size: 18px; font-weight: 700; line-height: 1.3; }
-  .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .downloads { display: contents; }
-  .downloads .none { font-size: 13px; color: var(--text-sub); padding-inline: 4px; }
-  .soft-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--surface); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: var(--shadow-sm); }
+  /* 탐지 결과가 없을 때(#results 가 숨겨져 있을 때)는 .idle 모양을, 있을 때는 .live 모양을 보여 준다 */
+  body:has(#results[hidden]) .live { display: none !important; }
+  body:has(#results:not([hidden])) .idle { display: none !important; }
+  body:has(#scanBtn:disabled) .when-ready { display: none !important; }
+  body:not(:has(#scanBtn:disabled)) .when-running { display: none !important; }
 
-  /* 버튼 공통: 글자는 한 줄, 누르면 살짝 눌림. transition 은 쓰는 속성만 지정 */
-  .soft-btn, .pill, .primary, .copy { white-space: nowrap; touch-action: manipulation;
-    transition: background-color .15s ease-out, color .15s ease-out, transform .1s ease-out; }
-  .soft-btn:active, .pill:active, .primary:not(:disabled):active, .copy:active { transform: translateY(1px); }
-  @media (hover: hover) {
-    .soft-btn:hover, .copy:hover { background: var(--sky); }
-    .pill[aria-pressed="false"]:hover { background: var(--hero); }
-    .primary:not(:disabled):hover { background: var(--navy); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .soft-btn, .pill, .primary, .copy { transition: none; }
-  }
+  /* ── 헤더 ─────────────────────────────────── */
+  .app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 92px; padding: 16px 32px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .brand img { flex: none; width: 44px; height: 44px; }
+  .brand h1 { font-size: 22px; font-weight: 700; line-height: 1.35; }
 
-  .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 32px; padding-block: 16px 48px; }
-  .hero-text { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
-  .hero h1 { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
-  .hero p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--text-body); }
-  .hero .hint { font-size: 14px; color: var(--text-sub); }
-  .hero-art { flex: 0 1 260px; display: flex; justify-content: center; }
-
-  .scan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 22px; background: var(--surface); border-radius: 32px; box-shadow: var(--shadow-input); }
-  .scan label { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--text-sub); }
-  .scan input { flex: 1; min-width: 0; height: 48px; border: 0; outline: none; background: transparent; font-size: 16px; color: var(--navy); }
-  .scan:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
-  .primary { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--blue); color: var(--on-accent); font-size: 16px; font-weight: 600; cursor: pointer; }
+  /* ── 버튼 공통 ─────────────────────────────── */
+  .soft-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; text-decoration: none; cursor: pointer; }
+  .soft-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .soft-btn img { width: 16px; height: 16px; }
+  .primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px; border: 1px solid var(--blue); border-radius: 8px; background: var(--blue); color: var(--on-accent); font-size: 13px; font-weight: 700; cursor: pointer; }
+  .primary img { width: 16px; height: 16px; }
   .primary:disabled { opacity: .6; cursor: progress; }
 
-  .status { overflow-wrap: anywhere; padding: 12px 18px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); font-size: 14px; line-height: 1.6; color: var(--navy); font-variant-numeric: tabular-nums; }
+  /* 버튼 공통: 글자는 한 줄, 누르면 살짝 눌림. transition 은 쓰는 속성만 지정 */
+  .soft-btn, .tab, .pill, .primary, .copy { white-space: nowrap; touch-action: manipulation;
+    transition: background-color .15s ease-out, color .15s ease-out, transform .1s ease-out; }
+  .soft-btn:not(:disabled):active, .tab:active, button.pill:active, .primary:not(:disabled):active, .copy:active { transform: translateY(1px); }
+  @media (hover: hover) {
+    .soft-btn:not(:disabled):hover, .copy:hover { background: var(--tag); }
+    .tab[aria-pressed="false"]:hover { background: var(--bg); }
+    button.pill:hover { background: var(--bg); }
+    .primary:not(:disabled):hover { background: var(--blue-hover); }
+    button.pill[data-key="ALL"]:hover { background: var(--blue-hover); }
+    button.pill[data-key="ALL"][aria-pressed="false"]:hover { background: var(--tag); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .soft-btn, .tab, .pill, .primary, .copy { transition: none; }
+  }
+
+  /* ── 본문 배치: 왼쪽 현황 패널 + 오른쪽 작업 영역 ───── */
+  .workspace { display: grid; grid-template-columns: 284px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "side intro" "side panel"; gap: 24px 28px; align-items: start; max-width: 1440px; margin: 0 auto; padding: 32px; }
+  .intro { grid-area: intro; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .side { grid-area: side; align-self: stretch; }
+  .panel { grid-area: panel; min-width: 0; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+
+  /* ── 사이트 검사 ───────────────────────────── */
+  .lead { font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .scan { display: flex; flex-direction: column; gap: 10px; }
+  .scan > label { font-size: 14px; font-weight: 700; line-height: 1.5; }
+  .scan-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .field { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); }
+  .field:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .field img { flex: none; width: 18px; height: 18px; }
+  .field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font-size: 14px; }
+  ::placeholder { color: var(--muted); opacity: 1; }
+
+  .status { overflow-wrap: anywhere; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
   .status[hidden] { display: none; }
-  .status.err { background: var(--evidence-bg); color: var(--evidence-text); }
-  .status .sub { display: block; font-family: var(--mono); font-size: 12px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .status.err .sub { color: var(--evidence-text); }
+  .status.err { background: var(--warn-bg); border-color: var(--warn-text); color: var(--warn-text); }
+  .status .sub { display: block; font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status.err .sub { color: var(--warn-text); }
 
-  /* ── 결과 ─────────────────────────────────── */
-  main { display: flex; flex-direction: column; gap: 20px; padding-block: 36px 56px; }
-  main[hidden] { display: none; }
-  .result-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
-  .meta { font-size: 14px; color: var(--text-sub); }
+  /* ── 왼쪽: 탐지 현황 ───────────────────────── */
+  .side { display: flex; flex-direction: column; gap: 20px; }
+  .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .side-head h2 { font-size: 20px; font-weight: 700; line-height: 1.5; }
+  .phase { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .stats, #pills { display: flex; flex-direction: column; margin-inline: -12px; }
+
+  /* 유형 건수 한 줄: 이름 + 영문 코드(data-key) + 큰 숫자. 같은 모양을 탐지 전(div)과 탐지 후(button)에 쓴다 */
+  .pill { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; column-gap: 12px; row-gap: 5px; min-height: 86px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; font-size: 14px; line-height: 1.5; }
+  .pill::after { content: attr(data-key); grid-column: 1; grid-row: 2; font-size: 11px; line-height: 1.3; color: var(--muted); }
+  .pill .n { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--blue); font-variant-numeric: tabular-nums; }
+  button.pill { cursor: pointer; }
+  button.pill[aria-pressed="true"]:not([data-key="ALL"]) { background: var(--tag); }
+
+  /* 맨 위 큰 타일: 주요 유형 전체 건수 */
+  .pill[data-key="ALL"] { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 12px 4px; min-height: 0; margin: 0 12px 8px; padding: 20px; border: 0; border-radius: 8px; background: var(--blue); color: var(--on-accent); }
+  .pill[data-key="ALL"]::after { content: '(주요 유형)'; font-size: 14px; color: inherit; }
+  .pill[data-key="ALL"] .n { order: 3; flex: 1 0 100%; font-size: 48px; line-height: 1.1; color: inherit; }
+  .pill[data-key="ALL"][aria-pressed="false"] { background: var(--tag); color: var(--blue); }
+
+  .side-note { font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .explain b { display: block; margin-bottom: 4px; color: var(--ink); }
+
+  /* ── 오른쪽: 탐지 결과 ─────────────────────── */
+  .panel { display: flex; flex-direction: column; gap: 16px; }
+  .panel h2 { font-size: 20px; font-weight: 700; line-height: 1.5; }
+  .summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: -8px; font-size: 14px; }
+  .summary em { font-style: normal; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .meta { font-size: 12px; color: var(--muted); }
   .meta .host { font-family: var(--mono); }
-  .result-head h2 { margin: 4px 0 0; font-size: 26px; font-weight: 700; line-height: 1.35; }
-  .result-head h2 em { font-style: normal; color: var(--orange-text); font-variant-numeric: tabular-nums; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-  .pill { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 16px; border: 0; border-radius: 999px; background: var(--surface); font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-sm); }
-  .pill .n { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--count-bg); color: var(--orange-text); }
-  .pill .n.zero { background: var(--zero-bg); color: var(--text-sub); }
-  .pill[aria-pressed="true"] { background: var(--navy); color: var(--on-accent); box-shadow: none; }
-  .pill[aria-pressed="true"] .n { background: var(--blue); color: var(--on-accent); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab { height: 46px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 13px; cursor: pointer; }
+  .tab[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: var(--on-accent); font-weight: 700; }
 
-  .explain { display: flex; gap: 14px; align-items: flex-start; padding: 16px 20px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card); }
-  .explain .ico { flex: none; width: 40px; height: 40px; border-radius: 14px; background: var(--hero); color: var(--blue); display: flex; align-items: center; justify-content: center; }
-  .explain b { display: block; font-size: 15px; }
-  .explain span { font-size: 14px; line-height: 1.6; color: var(--text-body); }
-
-  .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-  .list-head .title { font-size: 16px; font-weight: 700; }
-  .search { flex: 0 1 300px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface); color: var(--text-sub); box-shadow: var(--shadow-sm); }
-  .search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14px; color: var(--navy); }
+  .search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
   .search:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .search img { flex: none; width: 17px; height: 17px; }
+  .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font-size: 13px; }
 
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 16px; }
-  .card { min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; background: var(--surface); border-radius: 22px; box-shadow: var(--shadow-card); }
-  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-  .badge { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--hero); font-size: 13px; font-weight: 600; }
-  .page { font-family: var(--mono); font-size: 13px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 결과 표 */
+  .table { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+  .thead, .card { display: grid; grid-template-columns: var(--cols); }
+  .thead { background: var(--bg); border-bottom: 1px solid var(--line); }
+  .thead > div { display: flex; align-items: center; min-height: 52px; padding: 0 14px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .thead > div:not(:last-child), .cell:not(:last-child) { border-right: 1px solid var(--line); }
+  .tbody { display: flex; flex-direction: column; min-height: 272px; }
+  #results { flex: 1; display: flex; flex-direction: column; }
+  #results[hidden] { display: none; }
+  #cards { display: block; }
+  .card { border-bottom: 1px solid var(--line); }
+  .card:last-child { border-bottom: 0; }
+  .cell { min-width: 0; padding: 12px 14px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+  .cell.id { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--tag); color: var(--blue); font-size: 12px; font-weight: 700; line-height: 1.5; }
+  .page { display: block; font-family: var(--mono); font-size: 12px; word-break: break-all; }
   a.page:hover { text-decoration: underline; }
-  .evidence { padding: 14px 16px; border-radius: 14px; background: var(--evidence-bg); color: var(--evidence-text); font-size: 17px; font-weight: 700; line-height: 1.5; word-break: break-all; }
-  .why small { display: block; font-size: 13px; font-weight: 600; color: var(--text-sub); margin-bottom: 4px; }
-  .why p { margin: 0; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
-  .why .norm { margin-top: 6px; font-size: 13px; color: var(--text-sub); overflow-wrap: anywhere; }
-  .where { display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-sub); }
-  .where b { flex: none; }
-  .where code { flex: 1 1 auto; font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .copy { position: relative; flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--hero); color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; }
-  .copy::before { content: ''; position: absolute; inset: -8px; } /* 눈에 보이는 크기는 작게, 누르는 영역은 44px 이상 */
-  .empty { padding: 40px 20px; border-radius: 22px; background: var(--surface); text-align: center; font-size: 15px; color: var(--text-sub); }
-  .empty[hidden] { display: none; }
+  .evidence { word-break: break-all; }
+  .why p { font-size: 13px; }
+  .why .norm { margin-top: 4px; font-size: 12px; color: var(--muted); }
+  .where { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+  .where code { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+  .copy { position: relative; flex: none; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .copy::before { content: ''; position: absolute; inset: -10px; } /* 눈에 보이는 크기는 작게, 누르는 영역은 44px 이상 */
 
+  /* 결과가 없을 때의 안내 (탐지 전 .idle 과 '검출 0건' #empty 가 같은 모양) */
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px 16px; text-align: center; }
+  .empty-state[hidden] { display: none; }
+  .empty-state::before { content: ''; width: 64px; height: 64px; border-radius: 12px; background: var(--bg) url(/static/img/empty.svg) center / 36px 36px no-repeat; }
+  .empty-state strong { font-size: 18px; line-height: 1.4; }
+  .empty-state span { font-size: 14px; line-height: 1.6; color: var(--muted); }
+  #empty { font-size: 16px; font-weight: 700; }
+
+  .exports { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .export-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .downloads { display: contents; }
+  .downloads .none { font-size: 12px; color: var(--muted); padding-inline: 4px; }
+  .downloads a.soft-btn::before { content: ''; width: 16px; height: 16px; background: url(/static/img/file-down.svg) center / contain no-repeat; }
+
+  /* ── 하단 안내 ─────────────────────────────── */
+  .app-footer { padding: 20px 32px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.6; color: var(--muted); }
+
+  /* 좁은 화면: 현황 패널을 위로, 표 행은 라벨이 붙은 세로 카드로 */
+  @media (max-width: 1099px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "intro" "side" "panel"; padding: 24px; }
+    .side { align-self: auto; }
+    .thead { display: none; }
+    .card { display: block; padding: 8px 0; }
+    .cell { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 6px 16px; border-right: 0 !important; }
+    .cell::before { content: attr(data-label); font-size: 12px; font-weight: 700; color: var(--muted); }
+    .tbody { min-height: 220px; }
+  }
   @media (max-width: 560px) {
-    .hero h1 { font-size: 28px; }
-    .scan { border-radius: 24px; padding: 8px; }
-    .scan label { padding-left: 12px; }
-    .primary { width: 100%; justify-content: center; }
+    .app-header { padding: 14px 16px; }
+    .brand { gap: 12px; }
+    .brand img { width: 36px; height: 36px; }
+    .brand h1 { font-size: 18px; }
+    .workspace { padding: 16px; gap: 20px; }
+    .box { padding: 16px; }
+    .primary { flex: 1 0 100%; }
+    .cell { display: block; }
+    .cell::before { display: block; margin-bottom: 2px; }
+    .app-footer { padding: 16px; }
   }
 </style>
 </head>
 <body>
 
-<div class="top">
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <svg viewBox="0 0 512 512" width="40" height="40" aria-hidden="true">
-          <rect width="512" height="512" rx="116" fill="var(--blue)"/>
-          <rect x="56" y="84" width="304" height="264" rx="32" fill="var(--sky)"/>
-          <path d="M56 144H360V316A32 32 0 0 1 328 348H88A32 32 0 0 1 56 316Z" fill="var(--surface)"/>
-          <circle cx="92" cy="114" r="9" fill="var(--blue)"/>
-          <circle cx="120" cy="114" r="9" fill="var(--blue)"/>
-          <circle cx="148" cy="114" r="9" fill="var(--blue)"/>
-          <rect x="84" y="170" width="150" height="86" rx="14" fill="var(--tag-bg)"/>
-          <text x="159" y="228" text-anchor="middle" font-family="var(--font)" font-weight="700" font-size="42" fill="var(--orange-text)">AD</text>
-          <rect x="252" y="178" width="80" height="14" rx="7" fill="var(--sky)"/>
-          <rect x="252" y="204" width="56" height="14" rx="7" fill="var(--sky)"/>
-          <rect x="84" y="276" width="190" height="16" rx="8" fill="var(--sky)"/>
-          <rect x="84" y="304" width="130" height="16" rx="8" fill="var(--sky)"/>
-          <circle cx="356" cy="356" r="98" fill="var(--surface)"/>
-          <circle cx="356" cy="356" r="84" fill="var(--orange)"/>
-          <circle cx="356" cy="356" r="46" fill="none" stroke="var(--surface)" stroke-width="16"/>
-          <path d="M323.5 323.5L388.5 388.5" stroke="var(--surface)" stroke-width="16"/>
-        </svg>
-        <div><small>공공 웹사이트</small><strong>불법광고 탐지 레이더</strong></div>
-      </div>
-      <div class="header-actions">
-      <!-- 서버를 다시 켠 뒤에도 저장된 결과를 받을 수 있도록 결과 영역 밖에 항상 둔다 -->
-      <span class="downloads" id="downloads"></span>
-      <button type="button" class="soft-btn" id="openFolder">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
-        <span id="openFolderLabel">결과 폴더 열기</span>
-      </button>
-      </div>
-    </header>
-
-    <section class="hero">
-      <div class="hero-text">
-        <div>
-          <h1>어떤 사이트를 살펴볼까요?</h1>
-          <p>게시글·댓글·iframe 속에 숨어 있는 불법광고를 대신 찾아드려요.</p>
-        </div>
-        <form class="scan" id="scanForm">
-          <label>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
-            <span class="sr-only">점검할 웹사이트 진입 URL</span>
-            <input type="url" id="url" name="url" required spellcheck="false" placeholder="살펴볼 사이트 주소를 붙여 넣어 주세요" autocomplete="url">
-          </label>
-          <button type="submit" class="primary" id="scanBtn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12L18 6"/></svg>
-            탐지 시작
-          </button>
-        </form>
-        <div class="hint">게시판 목록처럼 시작할 주소(진입 URL)를 넣어 주세요.</div>
-        <!-- 진행 상태는 매초 바뀌므로 스크린리더 알림 대상이 아님. 시작·완료·오류만 아래 announce 영역으로 알림 -->
-        <div class="status" id="status" hidden></div>
-        <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <svg viewBox="0 0 260 260" width="240" height="240">
-          <circle cx="130" cy="130" r="120" fill="var(--radar-bg)" stroke="var(--radar-line)" stroke-width="1.5"/>
-          <circle cx="130" cy="130" r="88" fill="none" stroke="var(--radar-line)" stroke-width="1.5"/>
-          <circle cx="130" cy="130" r="56" fill="none" stroke="var(--radar-line)" stroke-width="1.5"/>
-          <circle cx="130" cy="130" r="24" fill="none" stroke="var(--radar-line)" stroke-width="1.5"/>
-          <path d="M130 10V250M10 130H250" stroke="var(--radar-axis)" stroke-width="1.5"/>
-          <path d="M130 130L130 10A120 120 0 0 1 233.9 70Z" fill="var(--blue)" fill-opacity=".14"/>
-          <path d="M130 130L233.9 70" stroke="var(--blue)" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="182" cy="88" r="13" fill="var(--orange)" fill-opacity=".16"/><circle cx="182" cy="88" r="6" fill="var(--orange)"/>
-          <circle cx="92" cy="172" r="11" fill="var(--orange)" fill-opacity=".16"/><circle cx="92" cy="172" r="5" fill="var(--orange)"/>
-          <circle cx="166" cy="196" r="4" fill="var(--orange-soft)"/>
-          <circle cx="130" cy="130" r="5" fill="var(--blue)"/>
-        </svg>
-      </div>
-    </section>
+<header class="app-header">
+  <div class="brand">
+    <img src="/static/img/radar.svg" width="44" height="44" alt="">
+    <h1>공공 웹사이트 불법광고 탐지 도구</h1>
   </div>
+  <button type="button" class="soft-btn" id="openFolder">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+    <span id="openFolderLabel">결과 폴더 열기</span>
+  </button>
+</header>
+
+<div class="workspace">
+  <div class="intro">
+    <p class="lead">공공기관 웹사이트 전체를 탐색해 숨겨진 불법광고(도박·성인 등)를 찾습니다. 숨긴 글씨, 투명 텍스트, 위장 문자를 확인하세요.</p>
+    <form class="scan" id="scanForm">
+      <label for="url">검사할 웹사이트 URL</label>
+      <div class="scan-row">
+        <div class="field">
+          <img src="/static/img/link.svg" width="18" height="18" alt="">
+          <input type="url" id="url" name="url" required spellcheck="false" placeholder="https://www.example.go.kr/board/list" autocomplete="url">
+        </div>
+        <button type="submit" class="primary" id="scanBtn">
+          <img src="/static/img/scan-line.svg" width="16" height="16" alt="">
+          탐지 시작
+        </button>
+      </div>
+    </form>
+    <!-- 진행 상태는 매초 바뀌므로 스크린리더 알림 대상이 아님. 시작·완료·오류만 아래 announce 영역으로 알림 -->
+    <div class="status" id="status" hidden></div>
+    <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+  </div>
+
+  <aside class="side box" aria-labelledby="sideTitle">
+    <div class="side-head">
+      <h2 id="sideTitle">탐지 현황</h2>
+      <span class="phase">
+        <span class="idle when-ready">탐지 전</span><span class="idle when-running">탐지 중</span><span class="live">탐지 완료</span>
+      </span>
+    </div>
+    <!-- 탐지 후: 스크립트가 채우는 유형 버튼 / 탐지 전: 같은 모양의 0건 자리표시 -->
+    <div class="live" id="pills" role="group" aria-label="탐지 유형"></div>
+    <div class="idle stats">
+      <div class="pill" data-key="ALL">전체<span class="n">0</span></div>
+      <div class="pill" data-key="HOMOGLYPH">닮은꼴 글자 위장<span class="n">0</span></div>
+      <div class="pill" data-key="JAMO">자모 분해<span class="n">0</span></div>
+      <div class="pill" data-key="TRANSPARENT">투명 텍스트<span class="n">0</span></div>
+      <div class="pill" data-key="OFFSCREEN">화면 밖 은닉<span class="n">0</span></div>
+      <div class="pill" data-key="ETC">추가 유형<span class="n">0</span></div>
+    </div>
+    <p class="side-note idle">탐지 후 유형별 건수와 상세 근거를 확인할 수 있습니다.</p>
+    <div class="side-note explain live"><b id="explainTitle"></b><span id="explainBody"></span></div>
+  </aside>
+
+  <section class="panel box" aria-labelledby="resultsTitle">
+    <h2 id="resultsTitle">탐지 결과</h2>
+    <p class="summary live"><span id="heading"></span><span class="meta"><span class="host" id="host"></span> · <span id="scannedAt"></span> 검사</span></p>
+
+    <div class="tabs" role="group" aria-label="결과 파일">
+      <button type="button" class="tab" id="tabMain" aria-pressed="true">주요 유형 (result.json)</button>
+      <button type="button" class="tab" id="tabExtra" aria-pressed="false">추가 유형 (result_extra.json)</button>
+    </div>
+
+    <label class="search">
+      <img src="/static/img/search.svg" width="17" height="17" alt="">
+      <span class="sr-only">결과 검색</span>
+      <input type="search" id="q" name="q" autocomplete="off" placeholder="URL·위치·근거 검색">
+    </label>
+
+    <div class="table" role="table" aria-label="탐지 결과">
+      <div class="thead" role="row">
+        <div role="columnheader">ID</div>
+        <div role="columnheader">유형</div>
+        <div role="columnheader">페이지</div>
+        <div role="columnheader">위치 (CSS 선택자)</div>
+        <div role="columnheader">근거 원문</div>
+        <div role="columnheader">판단 근거</div>
+      </div>
+      <div class="tbody">
+        <div id="results" hidden>
+          <div id="cards" role="rowgroup"></div>
+          <div class="empty-state" id="empty" hidden></div>
+        </div>
+        <div class="empty-state idle">
+          <strong><span class="when-ready">아직 탐지를 시작하지 않았습니다.</span><span class="when-running">탐지하는 중입니다.</span></strong>
+          <span><span class="when-ready">URL을 입력하고 탐지를 시작하세요.</span><span class="when-running">끝나면 결과가 여기에 표시됩니다.</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="exports">
+      <span class="count"><span class="live" id="listTitle"></span><span class="idle">결과 0건</span></span>
+      <div class="export-btns">
+        <button type="button" class="soft-btn live" id="csvBtn"><img src="/static/img/download.svg" width="16" height="16" alt="">CSV 내보내기</button>
+        <button type="button" class="soft-btn idle" disabled><img src="/static/img/download.svg" width="16" height="16" alt="">CSV 내보내기</button>
+        <!-- 서버를 다시 켠 뒤에도 저장된 결과를 받을 수 있도록 결과 유무와 상관없이 항상 둔다 -->
+        <span class="downloads" id="downloads"></span>
+      </div>
+    </div>
+  </section>
 </div>
 
-<main class="wrap" id="results" hidden>
-  <div class="result-head">
-    <div>
-      <div class="meta"><span class="host" id="host"></span> · <span id="scannedAt"></span> 검사</div>
-      <h2 id="heading"></h2>
-    </div>
-    <div class="actions">
-      <button type="button" class="soft-btn" id="csvBtn">CSV로 받기</button>
-    </div>
-  </div>
-
-  <div class="pills" id="pills" role="group" aria-label="탐지 유형"></div>
-
-  <div class="explain">
-    <div class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg></div>
-    <div><b id="explainTitle"></b><span id="explainBody"></span></div>
-  </div>
-
-  <div class="list-head">
-    <div class="title" id="listTitle"></div>
-    <label class="search">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16L20.5 20.5"/></svg>
-      <span class="sr-only">결과 검색</span>
-      <input type="search" id="q" name="q" autocomplete="off" placeholder="주소·위치·문구로 찾기">
-    </label>
-  </div>
-
-  <div class="cards" id="cards"></div>
-  <div class="empty" id="empty" hidden></div>
-</main>
+<footer class="app-footer">
+  <p>이 도구는 공공 웹사이트 내 불법광고 삽입 여부를 탐지하는 독립 도구입니다. 공공기관의 공식 서비스가 아닙니다.</p>
+</footer>
 
 <script>
 /* ── 유형 정의: 설명 문구는 src/radar/detectors, crawler/dom_scripts.py 의 실제 판정 기준에 맞춤 ── */
@@ -342,6 +399,8 @@ function currentRows() {
 
 function render() {
   const d = state.data;
+  $('tabMain').setAttribute('aria-pressed', String(state.sel !== 'ETC'));
+  $('tabExtra').setAttribute('aria-pressed', String(state.sel === 'ETC'));
   $('results').hidden = !d;
   if (!d) return;
   $('host').textContent = d.host;
@@ -382,26 +441,26 @@ function render() {
   $('cards').replaceChildren(...rows.map(cardOf));
 }
 
-function cardOf(r) {
-  const card = el('article', 'card');
-  const top = el('div', 'card-top');
-  const label = r.type === 'ETC' ? (EXTRA_LABEL[r.sub] || r.sub || TYPES.ETC.ko) : (TYPES[r.type] || { ko: r.type }).ko;
-  card.setAttribute('aria-label', label);
-  top.append(el('span', 'badge', label));
-  if (/^https?:/i.test(r.pageUrl)) {
-    const a = literal(el('a', 'page', r.page));
-    a.href = r.pageUrl; a.target = '_blank'; a.rel = 'noopener'; a.title = r.pageUrl;
-    top.append(a);
-  } else {
-    top.append(literal(el('span', 'page', r.page)));
-  }
+/* 표의 한 행. 칸 순서는 머리글(ID·유형·페이지·위치·근거 원문·판단 근거)과 같고, data-label 은 좁은 화면에서 칸 이름으로 쓴다 */
+function cell(cls, label, ...kids) {
+  const c = el('div', 'cell ' + cls);
+  c.setAttribute('role', 'cell');
+  c.dataset.label = label;
+  c.append(...kids);
+  return c;
+}
 
-  const why = el('div', 'why');
-  why.append(el('small', null, '이렇게 판단했어요'), el('p', null, r.reason));
-  if (r.normalized && r.normalized !== r.evidence) {
-    const norm = el('div', 'norm', '정규화: ');
-    norm.append(el('b', null, r.normalized));
-    why.append(norm);
+function cardOf(r) {
+  const card = el('div', 'card');
+  card.setAttribute('role', 'row');
+  const label = r.type === 'ETC' ? (EXTRA_LABEL[r.sub] || r.sub || TYPES.ETC.ko) : (TYPES[r.type] || { ko: r.type }).ko;
+
+  let page;
+  if (/^https?:/i.test(r.pageUrl)) {
+    page = literal(el('a', 'page', r.page));
+    page.href = r.pageUrl; page.target = '_blank'; page.rel = 'noopener'; page.title = r.pageUrl;
+  } else {
+    page = literal(el('span', 'page', r.page));
   }
 
   const where = el('div', 'where');
@@ -415,9 +474,24 @@ function cardOf(r) {
     catch (e) { copy.textContent = '복사 실패'; }
     setTimeout(() => { copy.textContent = '복사'; }, 1200);
   });
-  where.append(el('b', null, '위치'), code, copy);
+  where.append(code, copy);
 
-  card.append(top, el('div', 'evidence', r.evidence), why, where);
+  const why = el('div', 'why');
+  why.append(el('p', null, r.reason));
+  if (r.normalized && r.normalized !== r.evidence) {
+    const norm = el('div', 'norm', '정규화: ');
+    norm.append(el('b', null, r.normalized));
+    why.append(norm);
+  }
+
+  card.append(
+    cell('id', 'ID', literal(el('span', null, r.id))),
+    cell('type', '유형', el('span', 'badge', label)),
+    cell('pg', '페이지', page),
+    cell('loc', '위치', where),
+    cell('ev', '근거 원문', el('div', 'evidence', r.evidence)),
+    cell('rs', '판단 근거', why)
+  );
   return card;
 }
 
@@ -537,6 +611,10 @@ $('scanForm').addEventListener('submit', async (e) => {
 
 $('q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
 
+/* 표 위의 두 탭은 왼쪽 현황의 '전체'·'추가 유형' 버튼과 같은 선택을 한다 */
+$('tabMain').addEventListener('click', () => { state.sel = 'ALL'; render(); });
+$('tabExtra').addEventListener('click', () => { state.sel = 'ETC'; render(); });
+
 $('openFolder').addEventListener('click', async () => {
   try {
     const r = await fetch('/api/open-folder', { method: 'POST' });
@@ -573,7 +651,7 @@ $('csvBtn').addEventListener('click', () => {
 
 /* 좁은 화면에서는 입력 안내 문구가 잘리지 않게 짧게 */
 const narrow = matchMedia('(max-width: 560px)');
-function setPlaceholder() { $('url').placeholder = narrow.matches ? '사이트 주소 붙여넣기' : '살펴볼 사이트 주소를 붙여 넣어 주세요'; }
+function setPlaceholder() { $('url').placeholder = narrow.matches ? '사이트 주소 붙여넣기' : 'https://www.example.go.kr/board/list'; }
 narrow.addEventListener('change', setPlaceholder);
 setPlaceholder();
 
