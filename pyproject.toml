@@ -23,7 +23,7 @@ dev = ["pytest>=8.0.0"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"radar.ui" = ["templates/*.html"]
+"radar.ui" = ["templates/*.html", "static/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
