@@ -46,7 +46,7 @@ def _float(name: str, default: float) -> float:
 @dataclass
 class Settings:
     topic: str = "TOPIC"
-    tool_version: str = "1.1.1"
+    tool_version: str = "1.2.0"
     output_dir: Path = field(default_factory=app_dir)
     timeout_minutes: float = 25.0      # 공모전 상한 30분보다 여유 있게 강제 종료
     max_depth: int = 6
@@ -67,7 +67,7 @@ class Settings:
             output_dir = p if p.is_absolute() else (app_dir() / p)
         return cls(
             topic=os.getenv("TOPIC", "TOPIC").strip() or "TOPIC",
-            tool_version=os.getenv("TOOL_VERSION", "1.1.1").strip() or "1.1.1",
+            tool_version=os.getenv("TOOL_VERSION", "1.2.0").strip() or "1.2.0",
             output_dir=output_dir.resolve(),
             timeout_minutes=_float("TIMEOUT_MINUTES", 25.0),
             max_depth=_int("MAX_DEPTH", 6),
