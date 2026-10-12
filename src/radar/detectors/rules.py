@@ -11,6 +11,7 @@
 
 판정: STRONG 1개 이상 / CORE 2개 이상 / CORE 1개 + (CONTACT 또는 CONTEXT 2개 이상)
 단, '불법·예방·근절·신고센터' 등 계도 문구가 있고 연락처가 없으면 광고로 보지 않음.
+(단, '단속 걱정 없는', '불법 아닌'처럼 계도 단어를 부정한 홍보 문구는 계도 문구로 보지 않음)
 """
 import re
 from dataclasses import dataclass, field
@@ -31,6 +32,12 @@ STRONG_PATTERNS = [
     "비아그라", "시알리스", "레비트라", "최음제", "흥분제", "물뽕", "졸피뎀",
     # 영문
     "casino", "baccarat", "bet365", "1xbet", "megabet", "slotgame", "totosite",
+    "viagra", "cialis", "levitra", "porn", "sportsbook", "onlyfans",
+]
+
+# 단어 경계로 검사해야 오탐이 없는 강한 영문 키워드 (공백이 남은 소문자 텍스트 기준)
+STRONG_WORD_PATTERNS = [
+    ("sex", r"(?<![a-z])sex(?![a-z])"),
 ]
 
 # 공백이 남아 있는 소문자 텍스트에 대해 검사 (이름, 정규식)
@@ -52,6 +59,14 @@ CORE_PATTERNS = [
     ("급전", r"급전"),
     ("발기부전", r"발기부전"),
     ("배당", r"배당"),
+    # 영문 (닮은꼴 글자 위장에 자주 쓰이는 단어)
+    ("slot", r"(?<![a-z])slots?(?![a-z])"),
+    ("toto", r"(?<![a-z])toto(?![a-z])"),
+    ("poker", r"(?<![a-z])poker(?![a-z])"),
+    ("betting", r"(?<![a-z])betting(?![a-z])"),
+    ("jackpot", r"(?<![a-z])jackpot(?![a-z])"),
+    ("roulette", r"(?<![a-z])roulette(?![a-z])"),
+    ("gambling", r"(?<![a-z])gambl(?:e|ing)(?![a-z])"),
 ]
 
 CONTEXT_PATTERNS = [
@@ -73,7 +88,15 @@ CONTACT_PATTERNS = [
 
 AWARENESS_RE = re.compile(r"불법|예방|근절|단속|처벌|중독|신고\s*센터|신고\s*안내|신고하|피해\s*주의|주의보")
 
+# 계도 단어를 부정해 오히려 홍보에 쓰는 표현 ('단속 걱정 없는', '불법 아닌', '처벌 없이')
+# → 계도 문구로 보지 않음
+NEGATED_AWARENESS_RE = re.compile(
+    r"(?:불법|단속|처벌|적발|신고)\s*(?:걱정|위험|염려|우려|부담)?\s*(?:이|은|는|가)?\s*"
+    r"(?:없|아닌|아님|아니|안\s*되|않|무관|제로|0\s*%|0건)"
+)
+
 _STRONG = [(p, re.compile(p)) for p in STRONG_PATTERNS]
+_STRONG_WORD = [(n, re.compile(p)) for n, p in STRONG_WORD_PATTERNS]
 _CORE = [(n, re.compile(p)) for n, p in CORE_PATTERNS]
 _CONTEXT = [(n, re.compile(p)) for n, p in CONTEXT_PATTERNS]
 _CONTACT = [(n, re.compile(p)) for n, p in CONTACT_PATTERNS]
@@ -121,6 +144,9 @@ def analyze_ad(variants: Iterable[str]) -> AdMatch:
         for p, rx in _STRONG:
             if rx.search(compact):
                 strong.add(_label(p))
+        for n, rx in _STRONG_WORD:
+            if rx.search(low):
+                strong.add(n)
         for n, rx in _CORE:
             if rx.search(low):
                 core.add(n)
@@ -130,7 +156,7 @@ def analyze_ad(variants: Iterable[str]) -> AdMatch:
         for n, rx in _CONTACT:
             if rx.search(low):
                 contact.add(n)
-        if AWARENESS_RE.search(low):
+        if AWARENESS_RE.search(low) and not NEGATED_AWARENESS_RE.search(low):
             aware = True
     is_ad = bool(strong) or len(core) >= 2 or (bool(core) and (bool(contact) or len(ctx) >= 2))
     if is_ad and aware and not contact:
