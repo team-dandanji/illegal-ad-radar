@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "illegal-ad-radar"
-version = "1.1.1"
+version = "1.2.0"
 description = "공공 웹사이트 불법광고 자동 탐지 도구"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -23,7 +23,7 @@ dev = ["pytest>=8.0.0"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"radar.ui" = ["templates/*.html"]
+"radar.ui" = ["templates/*.html", "static/fonts/*", "static/img/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
