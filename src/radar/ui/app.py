@@ -51,6 +51,14 @@ def _settings() -> Settings:
     return Settings.from_env()
 
 
+def _is_file(path: Path) -> bool:
+    # 결과 폴더에 접근할 수 없어도(권한 등) /api/status 는 계속 응답해야 하므로 오류는 '없음'으로 처리
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
 def _host_port(netloc: str) -> tuple:
     """'host[:port]' → (소문자 host, 포트). 포트가 없으면 http 기본 포트(80)로 본다."""
     try:
@@ -132,7 +140,7 @@ def status():
         "error": _state["error"],
         "output_dir": str(out),
         # 서버를 다시 켠 뒤에도 이전에 저장된 결과를 받을 수 있게 파일 유무를 알려줌
-        "saved": {"result": (out / RESULT_FILE).is_file(), "extra": (out / EXTRA_FILE).is_file()},
+        "saved": {"result": _is_file(out / RESULT_FILE), "extra": _is_file(out / EXTRA_FILE)},
     }
 
 
