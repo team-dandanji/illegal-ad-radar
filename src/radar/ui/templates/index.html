@@ -1,212 +1,582 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>불법광고 탐지 레이더</title>
+<link rel="preload" href="/static/fonts/IBMPlexSansKR-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='116' fill='%232B4582'/%3E%3Crect x='52' y='80' width='312' height='272' rx='44' fill='%23FFFFFF'/%3E%3Crect x='52' y='148' width='312' height='32' fill='%232B4582'/%3E%3Ccircle cx='360' cy='360' r='124' fill='%23FFFFFF'/%3E%3Ccircle cx='360' cy='360' r='104' fill='%23E2580B'/%3E%3Ccircle cx='360' cy='360' r='54' fill='none' stroke='%23FFFFFF' stroke-width='28'/%3E%3Cpath d='M321.8 321.8L398.2 398.2' stroke='%23FFFFFF' stroke-width='28'/%3E%3C/svg%3E">
 <style>
-  :root { --bg:#f4f6fa; --card:#fff; --line:#e3e7ef; --text:#1f2937; --muted:#6b7280; --primary:#2f4ac2;
-          --homo:#7c3aed; --jamo:#2563eb; --trans:#d97706; --off:#059669; --etc:#e11d48; }
+  /* 서체: 프로젝트에 포함된 파일을 사용합니다(오프라인에서도 동작). 라이선스는 static/fonts/OFL.txt */
+  @font-face { font-family: 'IBM Plex Sans KR'; font-weight: 400; font-style: normal; font-display: swap;
+    src: url('/static/fonts/IBMPlexSansKR-Regular.woff2') format('woff2'); }
+  @font-face { font-family: 'IBM Plex Sans KR'; font-weight: 700; font-style: normal; font-display: swap;
+    src: url('/static/fonts/IBMPlexSansKR-Bold.woff2') format('woff2'); }
+  @font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-style: normal; font-display: swap;
+    src: url('/static/fonts/IBMPlexMono-Regular.woff2') format('woff2'); }
+
+  /* ── 디자인 토큰 ───────────────────────────── */
+  :root {
+    --navy: #14214D;          /* 제목·본문 글자, 선택된 버튼 */
+    --blue: #2B4582;          /* 주 색상: 탐지 시작 버튼, 아이콘 바탕 */
+    --sky: #DCE6FF;           /* 보조 면 */
+    --hero: #E8EFFB;          /* 상단 영역 바탕, 유형 배지 */
+    --bg: #F4F7FC;            /* 화면 바탕 */
+    --surface: #FFFFFF;       /* 카드 */
+    --text-sub: #4A5578;      /* 보조 글자 */
+    --text-body: #3B4668;     /* 설명 문장 */
+    --orange: #E2580B;        /* 경고 그래픽(점·배지) — 글자에는 쓰지 않음 */
+    --orange-text: #B8460A;   /* 경고 글자(건수) */
+    --count-bg: #FFEFE3;      /* 건수 말풍선 */
+    --evidence-bg: #FFF4EC;   /* 근거 원문 칸 */
+    --evidence-text: #8F3608; /* 근거 원문 글자 */
+    --line: #EEF1F7;
+    --on-accent: #FFFFFF;     /* 진한 면 위의 글자 */
+    --zero-bg: #EEF0F4;       /* 0건 말풍선 */
+    --tag-bg: #FFE7D6;        /* 아이콘 속 AD 칸 */
+    --orange-soft: #F2A779;   /* 레이더 그림의 약한 점 */
+    --radar-bg: #F5F8FE;      /* 레이더 그림 바탕 */
+    --radar-line: #C3D2EE;    /* 레이더 그림 원 */
+    --radar-axis: #D5E0F3;    /* 레이더 그림 십자선 */
+    --shadow-sm: 0 1px 2px rgba(20,33,77,.06), 0 4px 12px rgba(20,33,77,.06);
+    --shadow-card: 0 1px 2px rgba(20,33,77,.05), 0 6px 20px rgba(20,33,77,.06);
+    --shadow-input: 0 2px 4px rgba(20,33,77,.06), 0 12px 32px rgba(20,33,77,.08);
+    --font: 'IBM Plex Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  }
+
   * { box-sizing: border-box; }
-  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
-  header { background:#1e2a5a; color:#fff; padding:14px 28px; display:flex; justify-content:space-between; align-items:center; }
-  header h1 { font-size:18px; margin:0; }
-  header small { color:#c7d0f0; }
-  main { max-width:1280px; margin:0 auto; padding:24px; display:flex; flex-direction:column; gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  input[type=url], input[type=search] { flex:1; min-width:240px; padding:10px 12px; border:1px solid #cfd6e4; border-radius:8px; font-size:14px; }
-  button, .btn { background:var(--primary); color:#fff; border:0; border-radius:8px; padding:10px 16px; font-size:14px; cursor:pointer; text-decoration:none; display:inline-block; }
-  button.secondary, .btn.secondary { background:#eef1f7; color:var(--text); }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  .muted { color:var(--muted); font-size:12px; }
-  .status { margin-top:12px; padding:10px 12px; border-radius:8px; background:#eef2ff; display:none; }
-  .status.err { background:#fde8ec; color:#9f1239; }
-  .stats { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; cursor:pointer; }
-  .stat.active { outline:2px solid var(--primary); }
-  .stat .n { font-size:24px; font-weight:bold; margin-top:4px; }
-  .stat .d { font-size:11px; color:var(--muted); }
-  .tabs button { background:#eef1f7; color:var(--text); }
-  .tabs button.on { background:var(--primary); color:#fff; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th { text-align:left; background:#f7f8fb; color:var(--muted); font-weight:600; padding:8px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  td { padding:8px; border-bottom:1px solid #f0f2f6; vertical-align:top; }
-  td.loc code { font-family:Consolas,monospace; font-size:12px; color:#1e3a8a; word-break:break-all; }
-  td.ev { color:#9f1239; word-break:break-all; max-width:280px; }
-  td.why { color:var(--muted); font-size:12px; max-width:320px; }
-  .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:bold; color:#fff; white-space:nowrap; }
-  .copy { background:none; color:var(--primary); padding:0 4px; font-size:12px; }
-  .empty { text-align:center; color:var(--muted); padding:40px 0; }
-  a.page { color:#374151; word-break:break-all; }
-  @media (max-width: 900px) { .stats { grid-template-columns:repeat(3, 1fr); } }
+  body { margin: 0; background: var(--bg); color: var(--navy); font-family: var(--font); word-break: keep-all; } /* 한글이 낱말 중간에서 꺾이지 않게 */
+  button, input { font: inherit; color: inherit; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
+
+  /* ── 상단 ─────────────────────────────────── */
+  .top { background: var(--hero); border-radius: 0 0 40px 40px; }
+  .top header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand small { display: block; font-size: 12px; font-weight: 500; color: var(--text-sub); }
+  .brand strong { display: block; font-size: 18px; font-weight: 700; line-height: 1.3; }
+  .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .downloads { display: contents; }
+  .downloads .none { font-size: 13px; color: var(--text-sub); padding-inline: 4px; }
+  .soft-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--surface); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: var(--shadow-sm); }
+
+  /* 버튼 공통: 글자는 한 줄, 누르면 살짝 눌림. transition 은 쓰는 속성만 지정 */
+  .soft-btn, .pill, .primary, .copy { white-space: nowrap; touch-action: manipulation;
+    transition: background-color .15s ease-out, color .15s ease-out, transform .1s ease-out; }
+  .soft-btn:active, .pill:active, .primary:not(:disabled):active, .copy:active { transform: translateY(1px); }
+  @media (hover: hover) {
+    .soft-btn:hover, .copy:hover { background: var(--sky); }
+    .pill[aria-pressed="false"]:hover { background: var(--hero); }
+    .primary:not(:disabled):hover { background: var(--navy); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .soft-btn, .pill, .primary, .copy { transition: none; }
+  }
+
+  .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 32px; padding-block: 16px 48px; }
+  .hero-text { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .hero h1 { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+  .hero p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--text-body); }
+  .hero .hint { font-size: 14px; color: var(--text-sub); }
+  .hero-art { flex: 0 1 260px; display: flex; justify-content: center; }
+
+  .scan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 22px; background: var(--surface); border-radius: 32px; box-shadow: var(--shadow-input); }
+  .scan label { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--text-sub); }
+  .scan input { flex: 1; min-width: 0; height: 48px; border: 0; outline: none; background: transparent; font-size: 16px; color: var(--navy); }
+  .scan:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .primary { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--blue); color: var(--on-accent); font-size: 16px; font-weight: 600; cursor: pointer; }
+  .primary:disabled { opacity: .6; cursor: progress; }
+
+  .status { overflow-wrap: anywhere; padding: 12px 18px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); font-size: 14px; line-height: 1.6; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .status[hidden] { display: none; }
+  .status.err { background: var(--evidence-bg); color: var(--evidence-text); }
+  .status .sub { display: block; font-family: var(--mono); font-size: 12px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status.err .sub { color: var(--evidence-text); }
+
+  /* ── 결과 ─────────────────────────────────── */
+  main { display: flex; flex-direction: column; gap: 20px; padding-block: 36px 56px; }
+  main[hidden] { display: none; }
+  .result-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+  .meta { font-size: 14px; color: var(--text-sub); }
+  .meta .host { font-family: var(--mono); }
+  .result-head h2 { margin: 4px 0 0; font-size: 26px; font-weight: 700; line-height: 1.35; }
+  .result-head h2 em { font-style: normal; color: var(--orange-text); font-variant-numeric: tabular-nums; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 16px; border: 0; border-radius: 999px; background: var(--surface); font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-sm); }
+  .pill .n { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--count-bg); color: var(--orange-text); }
+  .pill .n.zero { background: var(--zero-bg); color: var(--text-sub); }
+  .pill[aria-pressed="true"] { background: var(--navy); color: var(--on-accent); box-shadow: none; }
+  .pill[aria-pressed="true"] .n { background: var(--blue); color: var(--on-accent); }
+
+  .explain { display: flex; gap: 14px; align-items: flex-start; padding: 16px 20px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card); }
+  .explain .ico { flex: none; width: 40px; height: 40px; border-radius: 14px; background: var(--hero); color: var(--blue); display: flex; align-items: center; justify-content: center; }
+  .explain b { display: block; font-size: 15px; }
+  .explain span { font-size: 14px; line-height: 1.6; color: var(--text-body); }
+
+  .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .list-head .title { font-size: 16px; font-weight: 700; }
+  .search { flex: 0 1 300px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface); color: var(--text-sub); box-shadow: var(--shadow-sm); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14px; color: var(--navy); }
+  .search:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 16px; }
+  .card { min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; background: var(--surface); border-radius: 22px; box-shadow: var(--shadow-card); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+  .badge { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--hero); font-size: 13px; font-weight: 600; }
+  .page { font-family: var(--mono); font-size: 13px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  a.page:hover { text-decoration: underline; }
+  .evidence { padding: 14px 16px; border-radius: 14px; background: var(--evidence-bg); color: var(--evidence-text); font-size: 17px; font-weight: 700; line-height: 1.5; word-break: break-all; }
+  .why small { display: block; font-size: 13px; font-weight: 600; color: var(--text-sub); margin-bottom: 4px; }
+  .why p { margin: 0; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+  .why .norm { margin-top: 6px; font-size: 13px; color: var(--text-sub); overflow-wrap: anywhere; }
+  .where { display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-sub); }
+  .where b { flex: none; }
+  .where code { flex: 1 1 auto; font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .copy { position: relative; flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--hero); color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .copy::before { content: ''; position: absolute; inset: -8px; } /* 눈에 보이는 크기는 작게, 누르는 영역은 44px 이상 */
+  .empty { padding: 40px 20px; border-radius: 22px; background: var(--surface); text-align: center; font-size: 15px; color: var(--text-sub); }
+  .empty[hidden] { display: none; }
+
+  @media (max-width: 560px) {
+    .hero h1 { font-size: 28px; }
+    .scan { border-radius: 24px; padding: 8px; }
+    .scan label { padding-left: 12px; }
+    .primary { width: 100%; justify-content: center; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div><h1>공공 웹사이트 불법광고 탐지 레이더</h1><small>게시글·댓글·iframe 내부의 은닉 불법광고 자동 탐지</small></div>
-  <small id="outDir"></small>
-</header>
-<main>
-  <section class="card">
-    <form id="scanForm" class="row">
-      <input type="url" id="url" required placeholder="점검할 웹사이트 진입 URL (예: https://www.example.go.kr/board/list)">
-      <button type="submit" id="startBtn">탐지 시작</button>
-    </form>
-    <div id="status" class="status"></div>
-  </section>
 
-  <section class="stats" id="stats"></section>
+<div class="top">
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 512 512" width="40" height="40" aria-hidden="true">
+          <rect width="512" height="512" rx="116" fill="var(--blue)"/>
+          <rect x="56" y="84" width="304" height="264" rx="32" fill="var(--sky)"/>
+          <path d="M56 144H360V316A32 32 0 0 1 328 348H88A32 32 0 0 1 56 316Z" fill="var(--surface)"/>
+          <circle cx="92" cy="114" r="9" fill="var(--blue)"/>
+          <circle cx="120" cy="114" r="9" fill="var(--blue)"/>
+          <circle cx="148" cy="114" r="9" fill="var(--blue)"/>
+          <rect x="84" y="170" width="150" height="86" rx="14" fill="var(--tag-bg)"/>
+          <text x="159" y="228" text-anchor="middle" font-family="var(--font)" font-weight="700" font-size="42" fill="var(--orange-text)">AD</text>
+          <rect x="252" y="178" width="80" height="14" rx="7" fill="var(--sky)"/>
+          <rect x="252" y="204" width="56" height="14" rx="7" fill="var(--sky)"/>
+          <rect x="84" y="276" width="190" height="16" rx="8" fill="var(--sky)"/>
+          <rect x="84" y="304" width="130" height="16" rx="8" fill="var(--sky)"/>
+          <circle cx="356" cy="356" r="98" fill="var(--surface)"/>
+          <circle cx="356" cy="356" r="84" fill="var(--orange)"/>
+          <circle cx="356" cy="356" r="46" fill="none" stroke="var(--surface)" stroke-width="16"/>
+          <path d="M323.5 323.5L388.5 388.5" stroke="var(--surface)" stroke-width="16"/>
+        </svg>
+        <div><small>공공 웹사이트</small><strong>불법광고 탐지 레이더</strong></div>
+      </div>
+      <div class="header-actions">
+      <!-- 서버를 다시 켠 뒤에도 저장된 결과를 받을 수 있도록 결과 영역 밖에 항상 둔다 -->
+      <span class="downloads" id="downloads"></span>
+      <button type="button" class="soft-btn" id="openFolder">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+        <span id="openFolderLabel">결과 폴더 열기</span>
+      </button>
+      </div>
+    </header>
 
-  <section class="card">
-    <div class="row" style="justify-content:space-between; margin-bottom:12px;">
-      <div class="row tabs">
-        <button type="button" data-tab="main" class="on">주요 유형 (result.json)</button>
-        <button type="button" data-tab="extra">추가 유형 (result_extra.json)</button>
+    <section class="hero">
+      <div class="hero-text">
+        <div>
+          <h1>어떤 사이트를 살펴볼까요?</h1>
+          <p>게시글·댓글·iframe 속에 숨어 있는 불법광고를 대신 찾아드려요.</p>
+        </div>
+        <form class="scan" id="scanForm">
+          <label>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
+            <span class="sr-only">점검할 웹사이트 진입 URL</span>
+            <input type="url" id="url" name="url" required spellcheck="false" placeholder="살펴볼 사이트 주소를 붙여 넣어 주세요" autocomplete="url">
+          </label>
+          <button type="submit" class="primary" id="scanBtn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12L18 6"/></svg>
+            탐지 시작
+          </button>
+        </form>
+        <div class="hint">게시판 목록처럼 시작할 주소(진입 URL)를 넣어 주세요.</div>
+        <!-- 진행 상태는 매초 바뀌므로 스크린리더 알림 대상이 아님. 시작·완료·오류만 아래 announce 영역으로 알림 -->
+        <div class="status" id="status" hidden></div>
+        <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
       </div>
-      <div class="row">
-        <input type="search" id="q" placeholder="URL·위치·근거 검색">
-        <button type="button" class="secondary" id="csvBtn">CSV 내보내기</button>
-        <a class="btn secondary" href="/api/download/result">result.json</a>
-        <a class="btn secondary" href="/api/download/extra">result_extra.json</a>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 260 260" width="240" height="240">
+          <circle cx="130" cy="130" r="120" fill="var(--radar-bg)" stroke="var(--radar-line)" stroke-width="1.5"/>
+          <circle cx="130" cy="130" r="88" fill="none" stroke="var(--radar-line)" stroke-width="1.5"/>
+          <circle cx="130" cy="130" r="56" fill="none" stroke="var(--radar-line)" stroke-width="1.5"/>
+          <circle cx="130" cy="130" r="24" fill="none" stroke="var(--radar-line)" stroke-width="1.5"/>
+          <path d="M130 10V250M10 130H250" stroke="var(--radar-axis)" stroke-width="1.5"/>
+          <path d="M130 130L130 10A120 120 0 0 1 233.9 70Z" fill="var(--blue)" fill-opacity=".14"/>
+          <path d="M130 130L233.9 70" stroke="var(--blue)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="182" cy="88" r="13" fill="var(--orange)" fill-opacity=".16"/><circle cx="182" cy="88" r="6" fill="var(--orange)"/>
+          <circle cx="92" cy="172" r="11" fill="var(--orange)" fill-opacity=".16"/><circle cx="92" cy="172" r="5" fill="var(--orange)"/>
+          <circle cx="166" cy="196" r="4" fill="var(--orange-soft)"/>
+          <circle cx="130" cy="130" r="5" fill="var(--blue)"/>
+        </svg>
       </div>
+    </section>
+  </div>
+</div>
+
+<main class="wrap" id="results" hidden>
+  <div class="result-head">
+    <div>
+      <div class="meta"><span class="host" id="host"></span> · <span id="scannedAt"></span> 검사</div>
+      <h2 id="heading"></h2>
     </div>
-    <table>
-      <thead><tr><th>ID</th><th>유형</th><th>페이지</th><th>위치 (CSS 선택자)</th><th>근거 원문</th><th>판단 근거</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="6" class="empty">URL을 입력하고 탐지를 시작하세요.</td></tr></tbody>
-    </table>
-  </section>
+    <div class="actions">
+      <button type="button" class="soft-btn" id="csvBtn">CSV로 받기</button>
+    </div>
+  </div>
+
+  <div class="pills" id="pills" role="group" aria-label="탐지 유형"></div>
+
+  <div class="explain">
+    <div class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg></div>
+    <div><b id="explainTitle"></b><span id="explainBody"></span></div>
+  </div>
+
+  <div class="list-head">
+    <div class="title" id="listTitle"></div>
+    <label class="search">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16L20.5 20.5"/></svg>
+      <span class="sr-only">결과 검색</span>
+      <input type="search" id="q" name="q" autocomplete="off" placeholder="주소·위치·문구로 찾기">
+    </label>
+  </div>
+
+  <div class="cards" id="cards"></div>
+  <div class="empty" id="empty" hidden></div>
 </main>
 
 <script>
-const TECH = {
-  HOMOGLYPH:   { label: '닮은꼴 글자 위장', color: 'var(--homo)' },
-  JAMO:        { label: '자모 분해',        color: 'var(--jamo)' },
-  TRANSPARENT: { label: '투명 텍스트',      color: 'var(--trans)' },
-  OFFSCREEN:   { label: '화면 밖 은닉',     color: 'var(--off)' },
+/* ── 유형 정의: 설명 문구는 src/radar/detectors, crawler/dom_scripts.py 의 실제 판정 기준에 맞춤 ── */
+const TYPES = {
+  HOMOGLYPH:   { ko: '닮은꼴 글자 위장', title: '닮은꼴 글자 위장이란?', body: '전각 영문, 원 문자처럼 모양이 비슷한 다른 문자로 바꿔 써서 광고 키워드를 알아보기 어렵게 만든 글이에요.' },
+  JAMO:        { ko: '자모 분해',       title: '자모 분해란?',       body: '"ㅌㅗㅌㅗ"처럼 글자를 자음과 모음으로 풀어 써서, 합쳐야만 광고 키워드가 드러나는 글이에요.' },
+  TRANSPARENT: { ko: '투명 텍스트',     title: '투명 텍스트란?',     body: '투명도를 0에 가깝게 하거나 글자색을 투명 또는 배경색과 같게 만들어, 사람 눈에는 안 보이게 숨긴 글이에요.' },
+  OFFSCREEN:   { ko: '화면 밖 은닉',     title: '화면 밖 은닉이란?',   body: '화면 밖 좌표에 두거나 display:none, 아주 작은 글자 크기 등으로 화면에서 치워 눈에 띄지 않게 숨긴 글이에요.' },
+  ETC:         { ko: '추가 유형',       title: '추가 유형이란?',     body: '속성값(title·alt 등)에 숨긴 문구, 글자 사이의 제로폭 문자, 스크린리더 전용 숨김, 숨기지 않고 그대로 보이는 광고처럼 주요 유형에 속하지 않는 경우예요.' }
 };
 const EXTRA_LABEL = {
-  HIDDEN_ATTRIBUTE_AD: '속성 숨김', ZERO_WIDTH_CHAR: '제로폭 문자', SCREEN_READER_ONLY_AD: '스크린리더 전용 숨김', VISIBLE_PLAIN_AD: '노출 광고',
+  HIDDEN_ATTRIBUTE_AD: '속성 숨김', ZERO_WIDTH_CHAR: '제로폭 문자', SCREEN_READER_ONLY_AD: '스크린리더 전용 숨김', VISIBLE_PLAIN_AD: '노출 광고'
 };
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let report = null, tab = 'main', filterTech = null, timer = null;
+const ALL_INFO = { title: '이런 수법을 찾아요', body: '글자를 바꿔 쓰거나(닮은꼴 글자·자모 분해) 눈에 안 보이게 숨긴(투명 텍스트·화면 밖 은닉) 광고를 찾아요.' };
+const MAIN_CODES = ['HOMOGLYPH', 'JAMO', 'TRANSPARENT', 'OFFSCREEN'];
 
+const state = { sel: 'ALL', q: '', data: null, outDir: '' };
+let timer = null;
 const $ = (id) => document.getElementById(id);
 
-function setStatus(html, err) {
-  const s = $('status'); s.style.display = 'block'; s.className = 'status' + (err ? ' err' : ''); s.innerHTML = html;
+/* 근거 원문·위치·주소는 '남의 웹페이지에서 긁어온 글'이라 innerHTML 로 넣으면 안 됩니다(XSS).
+   화면에는 항상 textContent 로만 넣습니다. */
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
 }
 
-function badge(tech, extra) {
-  if (extra) return `<span class="badge" style="background:var(--etc)">${esc(EXTRA_LABEL[extra] || extra)}</span>`;
-  const t = TECH[tech] || { label: tech, color: '#6b7280' };
-  return `<span class="badge" style="background:${t.color}" title="${esc(tech)}">${esc(t.label)}</span>`;
+/* 선택자·주소는 브라우저 번역 대상에서 제외 */
+function literal(n) { n.setAttribute('translate', 'no'); return n; }
+
+/* 스크린리더 알림: 시작·완료·오류만. 같은 문구를 연속으로 다시 읽지 않도록 건너뜀(force 로 무시 가능) */
+let lastAnnounce = '';
+function announce(msg, force) {
+  if (!force && msg === lastAnnounce) return;
+  lastAnnounce = msg;
+  $('announce').textContent = msg;
 }
 
-function renderStats() {
-  const d = report ? report.details : [];
-  const cnt = (t) => d.filter((x) => x.technique === t).length;
-  const cards = [['ALL', '전체 (주요 유형)', d.length, '']].concat(
-    Object.entries(TECH).map(([k, v]) => [k, v.label, cnt(k), k])
-  ).concat([['EXTRA', '추가 유형', report ? report.extra_details.length : 0, 'ETC']]);
-  $('stats').innerHTML = cards.map(([k, label, n, sub]) =>
-    `<div class="stat ${filterTech === k || (!filterTech && k === 'ALL') ? 'active' : ''}" data-k="${k}">
-       <div class="d">${esc(label)}</div><div class="n">${n}</div><div class="d">${esc(sub)}</div></div>`).join('');
-  document.querySelectorAll('.stat').forEach((el) => el.onclick = () => {
-    const k = el.dataset.k;
-    if (k === 'EXTRA') { switchTab('extra'); filterTech = null; }
-    else { switchTab('main'); filterTech = (k === 'ALL') ? null : k; }
-    renderStats(); renderRows();
-  });
+/* ── /api/status 의 report.details / extra_details → 화면용 행 ── */
+function toRow(d, isExtra, host) {
+  let page = d.url || '';
+  try {
+    const u = new URL(page);
+    if (u.host === host) page = u.pathname + u.search;
+  } catch (e) { /* 주소 형식이 아니면 그대로 */ }
+  return {
+    id: d.id,
+    type: isExtra ? 'ETC' : d.technique,
+    sub: d.extra_finding || '',
+    page, pageUrl: d.url || '',
+    selector: d.location || '',
+    evidence: d.evidence_text || '',
+    reason: d.reason || '',
+    normalized: d.normalized || '',
+    raw: d
+  };
+}
+
+function toData(report) {
+  let host = '';
+  try { host = new URL(report.meta.entry_url).host; } catch (e) { host = (report.meta && report.meta.entry_url) || ''; }
+  const t = new Date(report.meta && report.meta.finished_at);
+  const scannedAt = isNaN(t) ? '' : t.toLocaleString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  return {
+    host, scannedAt,
+    main: (report.details || []).map((d) => toRow(d, false, host)),
+    extra: (report.extra_details || []).map((d) => toRow(d, true, host))
+  };
 }
 
 function currentRows() {
-  if (!report) return [];
-  let rows = tab === 'main' ? report.details : report.extra_details;
-  if (tab === 'main' && filterTech) rows = rows.filter((r) => r.technique === filterTech);
-  const q = $('q').value.trim().toLowerCase();
-  if (q) rows = rows.filter((r) => [r.url, r.location, r.evidence_text, r.reason].join(' ').toLowerCase().includes(q));
-  return rows;
+  const d = state.data;
+  if (!d) return [];
+  const source = state.sel === 'ETC' ? d.extra : d.main;
+  const q = state.q.trim().toLowerCase();
+  return source
+    .filter((r) => state.sel === 'ALL' || state.sel === 'ETC' || r.type === state.sel)
+    .filter((r) => !q || [r.pageUrl, r.selector, r.evidence, r.reason].join(' ').toLowerCase().includes(q));
 }
 
-function renderRows() {
-  const rows = currentRows();
-  if (!report) return;
-  if (!rows.length) {
-    $('rows').innerHTML = `<tr><td colspan="6" class="empty">${report.details.length + report.extra_details.length ? '조건에 맞는 항목이 없습니다.' : '검출된 불법광고가 없습니다.'}</td></tr>`;
-    return;
+function render() {
+  const d = state.data;
+  $('results').hidden = !d;
+  if (!d) return;
+  $('host').textContent = d.host;
+  $('scannedAt').textContent = d.scannedAt;
+  const total = d.main.length + d.extra.length;
+  const h = $('heading');
+  if (total) {
+    const em = el('em', null, total + '건');
+    h.replaceChildren('숨은 불법광고 ', em, '을 찾았어요');
+  } else {
+    h.replaceChildren('숨은 불법광고를 찾지 못했어요');
   }
-  $('rows').innerHTML = rows.map((r, idx) => {
-    const page = /^https?:/i.test(r.url) ? `<a class="page" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a>` : esc(r.url);
-    const norm = r.normalized && r.normalized !== r.evidence_text ? `<div>정규화: <b>${esc(r.normalized)}</b></div>` : '';
-    return `<tr>
-      <td>${esc(r.id)}</td>
-      <td>${badge(r.technique, r.extra_finding)}</td>
-      <td>${page}</td>
-      <td class="loc"><code>${esc(r.location)}</code> <button class="copy" data-i="${idx}" type="button">복사</button></td>
-      <td class="ev">${esc(r.evidence_text)}</td>
-      <td class="why">${esc(r.reason)}${norm}</td></tr>`;
-  }).join('');
-  document.querySelectorAll('.copy').forEach((b) => b.onclick = () => {
-    navigator.clipboard.writeText(rows[+b.dataset.i].location); b.textContent = '복사됨'; setTimeout(() => b.textContent = '복사', 1200);
-  });
-}
 
-function switchTab(t) {
-  tab = t;
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-}
+  // 유형 버튼 (눌린 버튼에 키보드 포커스가 있었다면 다시 돌려줌)
+  const focusedKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null;
+  const defs = [{ key: 'ALL', ko: '전체', n: d.main.length }]
+    .concat(MAIN_CODES.map((c) => ({ key: c, ko: TYPES[c].ko, n: d.main.filter((x) => x.type === c).length })))
+    .concat([{ key: 'ETC', ko: TYPES.ETC.ko, n: d.extra.length }]);
+  $('pills').replaceChildren(...defs.map((c) => {
+    const b = el('button', 'pill', c.ko);
+    b.type = 'button';
+    b.dataset.key = c.key;
+    b.setAttribute('aria-pressed', String(c.key === state.sel));
+    b.append(el('span', 'n' + (c.n === 0 ? ' zero' : ''), String(c.n)));
+    b.addEventListener('click', () => { state.sel = c.key; render(); });
+    return b;
+  }));
+  if (focusedKey) { const f = $('pills').querySelector('[data-key="' + focusedKey + '"]'); if (f) f.focus(); }
 
-document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => { switchTab(b.dataset.tab); renderRows(); });
-$('q').oninput = renderRows;
+  const info = state.sel === 'ALL' ? ALL_INFO : TYPES[state.sel];
+  $('explainTitle').textContent = info.title;
+  $('explainBody').textContent = info.body;
 
-$('csvBtn').onclick = () => {
   const rows = currentRows();
-  if (!rows.length) return;
-  const cols = ['id', 'technique', 'extra_finding', 'url', 'location', 'evidence_text', 'reason', 'normalized'];
-  const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const csv = '\uFEFF' + cols.join(',') + '\r\n' + rows.map((r) => cols.map((c) => q(r[c])).join(',')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `radar_${tab}_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.csv`;
-  a.click();
-};
+  $('listTitle').textContent = (state.sel === 'ALL' ? '주요 유형 전체' : TYPES[state.sel].ko) + ' ' + rows.length + '건';
+  $('empty').hidden = rows.length !== 0;
+  $('empty').textContent = total ? '이 조건에 맞는 결과가 없어요.' : '검출된 불법광고가 없어요.';
+  $('cards').replaceChildren(...rows.map(cardOf));
+}
+
+function cardOf(r) {
+  const card = el('article', 'card');
+  const top = el('div', 'card-top');
+  const label = r.type === 'ETC' ? (EXTRA_LABEL[r.sub] || r.sub || TYPES.ETC.ko) : (TYPES[r.type] || { ko: r.type }).ko;
+  card.setAttribute('aria-label', label);
+  top.append(el('span', 'badge', label));
+  if (/^https?:/i.test(r.pageUrl)) {
+    const a = literal(el('a', 'page', r.page));
+    a.href = r.pageUrl; a.target = '_blank'; a.rel = 'noopener'; a.title = r.pageUrl;
+    top.append(a);
+  } else {
+    top.append(literal(el('span', 'page', r.page)));
+  }
+
+  const why = el('div', 'why');
+  why.append(el('small', null, '이렇게 판단했어요'), el('p', null, r.reason));
+  if (r.normalized && r.normalized !== r.evidence) {
+    const norm = el('div', 'norm', '정규화: ');
+    norm.append(el('b', null, r.normalized));
+    why.append(norm);
+  }
+
+  const where = el('div', 'where');
+  const code = literal(el('code', null, r.selector));
+  code.title = r.selector;
+  const copy = el('button', 'copy', '복사');
+  copy.type = 'button';
+  copy.setAttribute('aria-label', '위치 선택자 복사');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(r.selector); copy.textContent = '복사됨'; }
+    catch (e) { copy.textContent = '복사 실패'; }
+    setTimeout(() => { copy.textContent = '복사'; }, 1200);
+  });
+  where.append(el('b', null, '위치'), code, copy);
+
+  card.append(top, el('div', 'evidence', r.evidence), why, where);
+  return card;
+}
+
+/* ── 상태 줄 ── */
+function setStatus(main, sub, isErr) {
+  const s = $('status');
+  s.hidden = !main;
+  s.className = 'status' + (isErr ? ' err' : '');
+  s.replaceChildren(main || '');
+  if (sub) s.append(literal(el('span', 'sub', sub)));
+}
+
+/* ── 서버 연결 ── */
+let polling = false;
+let connLost = false; // '서버에 연결하지 못했어요' 문구가 떠 있는 상태
+function keepPolling() { if (!timer) timer = setInterval(poll, 1000); }
+
+/* 저장된 결과 파일 받기(화면 상태와 무관: 서버를 다시 켠 뒤에도 파일이 있으면 받을 수 있음) */
+let savedKey = null; // 마지막으로 그린 saved 값. 같으면 다시 그리지 않아 키보드 포커스를 유지한다
+function renderDownloads(saved) {
+  const key = JSON.stringify([!!(saved && saved.result), !!(saved && saved.extra)]);
+  if (key === savedKey) return;
+  savedKey = key;
+  const box = $('downloads');
+  const links = [['result', '주요 유형 JSON'], ['extra', '추가 유형 JSON']]
+    .filter(([k]) => saved && saved[k])
+    .map(([k, label]) => { const a = el('a', 'soft-btn', label); a.href = '/api/download/' + k; return a; });
+  box.replaceChildren(...(links.length ? links : [el('span', 'none', '저장된 결과가 없어요')]));
+}
 
 async function poll() {
-  const r = await fetch('/api/status');
-  const s = await r.json();
-  $('outDir').textContent = '결과 파일 위치: ' + s.output_dir;
+  if (polling) return; // 응답이 1초보다 늦으면 요청이 겹치지 않게
+  polling = true;
+  try { await pollOnce(); } finally { polling = false; }
+}
+
+async function pollOnce() {
+  let s;
+  try {
+    s = await (await fetch('/api/status')).json();
+  } catch (e) {
+    // 한 번 실패해도 멈추지 않고 계속 다시 시도한다(복구되면 아래에서 알아서 멈춤)
+    const msg = '서버에 연결하지 못했어요. 프로그램이 켜져 있는지 확인해 주세요.';
+    setStatus(msg, '', true);
+    announce(msg);
+    connLost = true;
+    keepPolling();
+    return;
+  }
+  if (connLost) { // 서버가 돌아왔으면 연결 오류 문구를 지운다(아래에서 필요한 상태가 다시 표시됨)
+    connLost = false;
+    lastAnnounce = '';
+    setStatus('', '');
+  }
+  state.outDir = s.output_dir || '';
+  renderDownloads(s.saved);
   if (s.running) {
     const p = s.progress || {};
-    setStatus(`탐지 중… ${s.elapsed}초 경과 · 분석 완료 ${p.pages_done || 0}페이지 · 대기 ${p.queued || 0} · 검출 ${p.findings || 0}건 (추가 ${p.extras || 0})<br><span class="muted">${esc(p.current_url || s.url)}</span>`);
-    $('startBtn').disabled = true;
+    setStatus(`살펴보는 중이에요… ${s.elapsed}초 경과 · ${p.pages_done || 0}페이지 확인 · 대기 ${p.queued || 0} · 찾은 광고 ${p.findings || 0}건 (추가 ${p.extras || 0})`, p.current_url || s.url);
+    $('scanBtn').disabled = true;
+    keepPolling();
     return;
   }
   clearInterval(timer); timer = null;
-  $('startBtn').disabled = false;
+  $('scanBtn').disabled = false;
   if (s.report) {
-    report = s.report;
-    const errs = report.errors && report.errors.length ? `<br><span class="muted">일부 페이지 오류 ${report.errors.length}건 (예: ${esc(report.errors[0])})</span>` : '';
-    setStatus(`탐지 완료 · 소요 ${report.meta.elapsed_sec}초 · ${report.pages_visited}페이지 분석 · 주요 유형 ${report.details.length}건 · 추가 유형 ${report.extra_details.length}건${errs}`, !!report.error);
-    if (report.error) setStatus('오류: ' + esc(report.error) + ' (그때까지의 결과로 파일을 생성했습니다)', true);
-    renderStats(); renderRows();
+    const r = s.report;
+    state.data = toData(r);
+    if (state.sel === 'ETC' && !state.data.extra.length) state.sel = 'ALL';
+    const found = state.data.main.length + state.data.extra.length;
+    let line = `탐지가 끝났어요 · ${r.meta.elapsed_sec}초 · ${r.pages_visited}페이지 확인`;
+    if (r.errors && r.errors.length) line += ` · 일부 페이지 오류 ${r.errors.length}건`;
+    if (r.error) {
+      const msg = '오류: ' + r.error + ' (그때까지의 결과로 파일을 만들었어요)';
+      setStatus(msg, '', true);
+      announce(msg);
+    } else {
+      setStatus(line, r.errors && r.errors.length ? '예: ' + r.errors[0] : '');
+      announce(`탐지가 끝났어요. 숨은 불법광고 ${found}건`);
+    }
+    render();
   } else if (s.error) {
-    setStatus('오류: ' + esc(s.error), true);
+    const msg = '오류: ' + s.error;
+    setStatus(msg, '', true);
+    announce(msg);
   }
 }
 
-$('scanForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const url = $('url').value.trim();
+async function startScan(url) {
   const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
-  if (!r.ok) { const j = await r.json().catch(() => ({})); setStatus(esc(j.detail || '시작 실패'), true); return; }
-  report = null; filterTech = null; renderStats();
-  $('rows').innerHTML = '<tr><td colspan="6" class="empty">탐지 중입니다…</td></tr>';
-  setStatus('탐지를 시작합니다…');
-  timer = setInterval(poll, 1000);
-};
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(j.detail || '탐지를 시작하지 못했어요.');
+  }
+}
 
-renderStats();
+$('scanForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('scanBtn');
+  btn.disabled = true;
+  try {
+    await startScan($('url').value.trim());
+  } catch (err) {
+    btn.disabled = false;
+    const msg = err instanceof TypeError ? '서버에 연결하지 못했어요. 프로그램이 켜져 있는지 확인해 주세요.' : err.message;
+    setStatus(msg, '', true);
+    announce(msg);
+    return;
+  }
+  state.data = null; state.sel = 'ALL'; state.q = ''; $('q').value = '';
+  render();
+  setStatus('탐지를 시작해요…', '');
+  announce('탐지를 시작했어요', true);
+  keepPolling(); // 첫 상태 요청이 실패해도 다시 시도하도록 먼저 타이머를 건다
+  poll();
+});
+
+$('q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
+
+$('openFolder').addEventListener('click', async () => {
+  try {
+    const r = await fetch('/api/open-folder', { method: 'POST' });
+    if (!r.ok) throw new Error();
+    const label = $('openFolderLabel');
+    label.textContent = '폴더를 열었어요';
+    announce('결과 폴더를 열었어요', true);
+    setTimeout(() => { label.textContent = '결과 폴더 열기'; }, 1800);
+  } catch (e) {
+    setStatus('폴더를 직접 열지 못했어요. 결과 파일은 여기에 있어요:', state.outDir || '(경로를 알 수 없어요)');
+    announce('폴더를 열지 못했어요', true);
+  }
+});
+
+/* ── CSV: 엑셀에서 수식으로 실행되지 않도록 =, +, -, @, 탭, 줄바꿈, 전각 ＝＋－＠ 로 시작하는 칸 앞에 ' 를 붙임 ── */
+const CSV_FORMULA_START = /^[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]/;
+function csvCell(v) {
+  let s = String(v == null ? '' : v);
+  if (CSV_FORMULA_START.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+$('csvBtn').addEventListener('click', () => {
+  const rows = currentRows();
+  if (!rows.length) return;
+  const cols = ['id', 'technique', 'extra_finding', 'url', 'location', 'evidence_text', 'reason', 'normalized'];
+  const csv = '\uFEFF' + cols.join(',') + '\r\n' + rows.map((r) => cols.map((c) => csvCell(r.raw[c])).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `radar_${state.sel === 'ETC' ? 'extra' : 'main'}_${new Date().toISOString().slice(0, 19).replace(/[:T-]/g, '')}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+/* 좁은 화면에서는 입력 안내 문구가 잘리지 않게 짧게 */
+const narrow = matchMedia('(max-width: 560px)');
+function setPlaceholder() { $('url').placeholder = narrow.matches ? '사이트 주소 붙여넣기' : '살펴볼 사이트 주소를 붙여 넣어 주세요'; }
+narrow.addEventListener('change', setPlaceholder);
+setPlaceholder();
+
 poll();
 </script>
 </body>
