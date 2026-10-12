@@ -2,7 +2,7 @@
 텍스트 기반 판정 (JAMO / HOMOGLYPH / 광고 여부)
 
 판정 원칙
-- JAMO     : 자모를 조합해야만 새로 드러나는 키워드가 있을 때 (자모 음절 2개 이상 복원)
+- JAMO     : 자모를 조합해야만 새로 드러나는 키워드가 있을 때 (한 음절만 분해한 '바카ㄹㅏ'도 포함)
 - HOMOGLYPH: 닮은꼴 문자를 바로잡아야 새로 드러나는 키워드가 있거나,
              전각/문자체계 혼용 같은 뚜렷한 위장 신호 + 광고 판정일 때
 - 광고 여부: 스켈레톤(모든 정규화 적용) 기준
@@ -51,7 +51,7 @@ def analyze_text(text: str) -> TextAnalysis:
         kw_assembled = analyze_ad([assembled]).keywords
 
         new_by_jamo = kw_assembled - kw_plain
-        if made >= 2 and new_by_jamo:
+        if made >= 1 and new_by_jamo:
             jamo_hit = TechniqueHit(
                 "JAMO",
                 f"자모 조합 시 '{assembled.strip()[:80]}' → 새 키워드: {', '.join(sorted(new_by_jamo))}",

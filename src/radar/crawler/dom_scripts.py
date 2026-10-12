@@ -255,14 +255,30 @@ IFRAME_INFO_JS = "(e) => {\n" + HELPERS_JS + r"""
 LINKS_JS = r"""
 () => {
   const links = new Set();
-  for (const a of document.querySelectorAll('a[href], area[href]')) { if (a.href) links.add(a.href); }
-  // onclick="location.href='view.do?id=1'" / goView('view.jsp?...') 형태의 게시판 링크
-  const re = /['"]([^'"\s]+?\.(?:do|jsp|php|asp|aspx|html?|action)(?:\?[^'"\s]*)?)['"]/gi;
-  for (const el of document.querySelectorAll('[onclick]')) {
-    const s = el.getAttribute('onclick') || '';
-    let m;
-    while ((m = re.exec(s)) !== null) { try { links.add(new URL(m[1], location.href).href); } catch (e) {} }
+  // 스크립트 안의 따옴표 문자열 중 페이지 주소로 보이는 것
+  //  - 확장자형: 'view.do?id=1', 'view.jsp'
+  //  - 경로형  : '/board/view?id=1024', './view?id=1', 'https://...'
+  //  - 쿼리형  : 'view?id=1024'
+  const reExt = /['"]([^'"\s]+?\.(?:do|jsp|php|asp|aspx|html?|action)(?:\?[^'"\s]*)?)['"]/gi;
+  const rePath = /['"]((?:https?:\/\/|\.{0,2}\/)[^'"\s<>]*|[\w.\-\/]+\?[\w.\-%]+=[^'"\s<>]*)['"]/gi;
+  const addFromScript = (s) => {
+    for (const re of [reExt, rePath]) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(s)) !== null) {
+        const u = m[1];
+        if (!u || u === '/' || u.startsWith('//')) continue;
+        try { links.add(new URL(u, location.href).href); } catch (e) {}
+      }
+    }
+  };
+  for (const a of document.querySelectorAll('a[href], area[href]')) {
+    const raw = a.getAttribute('href') || '';
+    if (/^\s*javascript:/i.test(raw)) { addFromScript(raw); continue; }  // href="javascript:goView('/board/view?id=1')"
+    if (a.href) links.add(a.href);
   }
+  // onclick="location.href='/board/view?id=1'" / goView('view.jsp?...') 형태의 게시판 링크
+  for (const el of document.querySelectorAll('[onclick]')) addFromScript(el.getAttribute('onclick') || '');
   const iframes = [];
   for (const f of document.querySelectorAll('iframe[src], frame[src]')) { if (f.src) iframes.push(f.src); }
   return { links: Array.from(links), iframes: iframes };
