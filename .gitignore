@@ -46,3 +46,6 @@ debug_*.json
 # Playwright
 .playwright/
 test-results/
+
+# 내부 점검 메모 (GitHub에 올리지 않음)
+UI-REVIEW.md
