@@ -3,47 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>불법광고 탐지 레이더</title>
-<link rel="preload" href="/static/fonts/IBMPlexSansKR-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" type="image/svg+xml" href="/static/img/radar.svg">
+<title>ADVIS - 공공 웹사이트 불법광고 탐지</title>
+<link rel="preload" href="/static/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/png" sizes="64x64" href="/static/img/favicon-64.png">
+<meta name="theme-color" content="#E7ECF2">
+<script>try { if (localStorage.getItem('layout') === 'cards') document.documentElement.dataset.layout = 'cards'; } catch (e) { /* 저장소를 못 쓰면 기본 모양 */ }</script>
 <style>
-  /* 서체: 프로젝트에 포함된 파일을 사용합니다(오프라인에서도 동작). 라이선스는 static/fonts/OFL.txt */
-  @font-face { font-family: 'IBM Plex Sans KR'; font-weight: 400; font-style: normal; font-display: swap;
-    src: url('/static/fonts/IBMPlexSansKR-Regular.woff2') format('woff2'); }
-  @font-face { font-family: 'IBM Plex Sans KR'; font-weight: 700; font-style: normal; font-display: swap;
-    src: url('/static/fonts/IBMPlexSansKR-Bold.woff2') format('woff2'); }
+  /* 서체: 프로젝트에 포함된 파일을 사용합니다(오프라인에서도 동작). 라이선스는 static/fonts/OFL-Pretendard.txt, OFL.txt */
+  @font-face { font-family: 'Pretendard'; font-weight: 100 900; font-style: normal; font-display: swap;
+    src: url('/static/fonts/PretendardVariable.woff2') format('woff2'); }
   @font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-style: normal; font-display: swap;
     src: url('/static/fonts/IBMPlexMono-Regular.woff2') format('woff2'); }
 
-  /* ── 디자인 토큰 (Figma '좌측 현황 패널형') ─────────── */
+  /* ── 디자인 토큰 (Figma ADVIS '좌측 현황 패널형') ─────────── */
   :root {
-    --bg: #F3F6FA;            /* 화면 바탕, 표 머리글 */
-    --surface: #FFFFFF;       /* 헤더·패널·입력칸 */
-    --line: #DCE3EC;          /* 모든 테두리·구분선 */
-    --ink: #172B48;           /* 제목·본문 글자 */
-    --muted: #607087;         /* 보조 글자 */
-    --blue: #173F80;          /* 주 색상: 탐지 시작, 선택된 탭, 건수 */
-    --blue-hover: #0F2E63;    /* 주 색상 버튼 위에 마우스를 올렸을 때 */
-    --tag: #EAF0F9;           /* 유형 배지, 선택된 행, 눌러 볼 수 있는 면 */
-    --field: #78869A;         /* 주소 입력칸 테두리 */
-    --on-accent: #FFFFFF;     /* 파란 면 위의 글자 */
-    --warn-bg: #FFF4EC;       /* 오류 안내 바탕 */
+    --bg: #E7ECF2;            /* bg/page: 화면 바탕 */
+    --card: #FFFFFF;          /* bg/card: 패널·입력칸·표 */
+    --url-card: #F1F4F8;      /* bg/url-card: URL 입력 카드, 표 머리글, 마우스를 올린 면 */
+    --empty-bg: #F3F6FA;      /* 빈 결과 심볼 바탕 */
+    --line: #C5D0DD;          /* 카드·입력칸 테두리 */
+    --line-soft: #DCE4ED;     /* table/header: 표·구분선·탭 밑줄·내보내기 버튼 테두리 */
+    --row-line: #E2E8F0;      /* 표 본문 행 구분선 */
+    --ink: #172D4D;           /* text/primary, button/pri */
+    --muted: #586A7F;         /* text/sec. Figma #64748B 는 연한 바탕에서 대비 4.0~4.3:1 이라, 어느 바탕에서나 4.5:1 이상이 되게 한 단계 진하게 */
+    --accent: #138F82;        /* acccent: 탭 밑줄, 큰 숫자 등 글자가 아닌 곳·큰 글자 */
+    --accent-text: #0F766E;   /* 같은 청록의 글자용. 흰 바탕 5.5:1, 선택 행 바탕 5.0:1 */
+    --count: #173F80;         /* 유형별 건수, 내보내기 아이콘 */
+    --field: #78869A;         /* 주소·검색 입력칸 테두리 (바탕과 3:1 이상) */
+    --hover-bg: #F6F8FB;      /* 마우스를 올린 목록 행 (선택된 행 --url-card 보다 옅게) */
+    --col-line: #EDF1F6;      /* 결과 표 본문의 세로 구분선(가로 행 구분선보다 옅게) */
+    --mint: #71DDCE;          /* 진한 남색 버튼 위의 글자 */
+    --ink-hover: #0E1F38;     /* 남색 버튼 위에 마우스를 올렸을 때 */
+    --warn-bg: #FFF4EC;       /* 오류 안내 바탕 (Figma 에 없는 상태) */
     --warn-text: #8F3608;     /* 오류 안내 글자·테두리 */
-    --font: 'IBM Plex Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    --font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
     --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
-    --cols: 72px 108px minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1.4fr); /* 표 열 너비 */
+    /* 표 열 너비: ID·유형은 고정, 나머지는 화면 폭에 비례해 늘고 준다. ID 는 'f_001' 처럼 긴 값이 들어가 76px.
+       Figma 시안(180:194:296:150)은 짧은 예시 글 기준이라, 실제로 길게 나오는 '판단 근거'에 폭을 더 줬다 */
+    --cols: 76px 142px minmax(0, 170fr) minmax(0, 190fr) minmax(0, 230fr) minmax(0, 230fr);
   }
 
   * { box-sizing: border-box; }
   html, body { overflow-x: clip; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); word-break: keep-all; } /* 한글이 낱말 중간에서 꺾이지 않게 */
+  html { -webkit-tap-highlight-color: rgba(23, 45, 77, .12); } /* 터치할 때 번쩍이는 기본 색 대신 은은한 남색 */
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: var(--font); word-break: keep-all; } /* 한글이 낱말 중간에서 꺾이지 않게 */
   button, input { font: inherit; color: inherit; }
   a { color: inherit; }
   h1, h2, p { margin: 0; }
   h1, h2 { text-wrap: balance; }
-  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .skip-link { position: absolute; z-index: 10; top: 8px; left: 16px; transform: translateY(calc(-100% - 16px)); padding: 12px 16px; border-radius: 8px; background: var(--blue); color: var(--on-accent); }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  /* 카드형의 '탐지 현황' 제목·단계 표시는 눈에는 숨기되 화면 낭독기에는 남긴다 */
+  .sr-only, html[data-layout="cards"] .side-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip-link { position: absolute; z-index: 10; top: 8px; left: 16px; transform: translateY(calc(-100% - 16px)); padding: 12px 16px; border-radius: 8px; background: var(--ink); color: var(--mint); }
   .skip-link:focus { transform: none; }
 
   /* 탐지 결과가 없을 때(#results 가 숨겨져 있을 때)는 .idle 모양을, 있을 때는 .live 모양을 보여 준다 */
@@ -52,17 +63,22 @@
   body:has(#scanBtn:disabled) .when-ready { display: none !important; }
   body:not(:has(#scanBtn:disabled)) .when-running { display: none !important; }
 
+  /* ── 화면 뼈대: 헤더 → URL 입력 → (현황 패널 + 결과) → 안내 ───── */
+  .shell { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 48px; }
+  .workspace { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+  .workspace:focus { outline: none; }
+
   /* ── 헤더 ─────────────────────────────────── */
-  .app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 92px; padding: 16px 32px; background: var(--surface); border-bottom: 1px solid var(--line); }
-  .brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
-  .brand img { flex: none; width: 44px; height: 44px; }
-  .brand h1 { font-size: 22px; font-weight: 700; line-height: 1.35; }
+  .app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 32px 5px 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand img { flex: none; width: 36px; height: 36px; object-fit: cover; }
+  .brand h1 { font-size: 28px; font-weight: 700; line-height: .9; letter-spacing: .14em; }
 
   /* ── 버튼 공통 ─────────────────────────────── */
-  .soft-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; text-decoration: none; cursor: pointer; }
+  .soft-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--card); font-size: 13px; text-decoration: none; cursor: pointer; }
   .soft-btn:disabled { opacity: .5; cursor: not-allowed; }
   .soft-btn img { width: 16px; height: 16px; }
-  .primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px; border: 1px solid var(--blue); border-radius: 8px; background: var(--blue); color: var(--on-accent); font-size: 13px; font-weight: 700; cursor: pointer; }
+  .primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px; border: 1px solid var(--ink); border-radius: 8px; background: var(--ink); color: var(--mint); font-size: 13px; font-weight: 700; line-height: 1.5; cursor: pointer; }
   .primary img { width: 16px; height: 16px; }
   .primary:disabled { opacity: .6; cursor: progress; }
 
@@ -71,80 +87,83 @@
     transition: background-color .15s ease-out, color .15s ease-out, transform .1s ease-out; }
   .soft-btn:not(:disabled):active, .tab:active, button.pill:active, .primary:not(:disabled):active, .copy:active { transform: translateY(1px); }
   @media (hover: hover) {
-    .soft-btn:not(:disabled):hover, .copy:hover { background: var(--tag); }
-    .tab[aria-pressed="false"]:hover { background: var(--bg); }
-    button.pill:hover { background: var(--bg); }
-    .primary:not(:disabled):hover { background: var(--blue-hover); }
-    button.pill[data-key="ALL"]:hover { background: var(--blue-hover); }
-    button.pill[data-key="ALL"][aria-pressed="false"]:hover { background: var(--tag); }
+    .soft-btn:not(:disabled):hover, .copy:hover { background: var(--url-card); }
+    button.pill:not([aria-pressed="true"]):hover { background: var(--hover-bg); }
+    .tab[aria-pressed="false"]:hover { color: var(--ink); }
+    .primary:not(:disabled):hover { background: var(--ink-hover); }
   }
   @media (prefers-reduced-motion: reduce) {
     .soft-btn, .tab, .pill, .primary, .copy { transition: none; }
   }
 
-  /* ── 본문 배치: 왼쪽 현황 패널 + 오른쪽 작업 영역 ───── */
-  .workspace { display: grid; grid-template-columns: 284px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "side intro" "side panel"; gap: 24px 28px; align-items: start; max-width: 1440px; margin: 0 auto; padding: 32px; }
-  .intro { grid-area: intro; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-  .side { grid-area: side; align-self: stretch; }
-  .panel { grid-area: panel; min-width: 0; }
-  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
-
   /* ── 사이트 검사 ───────────────────────────── */
-  .lead { font-size: 14px; line-height: 1.5; color: var(--muted); }
-  .scan { display: flex; flex-direction: column; gap: 10px; }
-  .scan > label { font-size: 14px; font-weight: 700; line-height: 1.5; }
+  .url-card { display: flex; flex-direction: column; gap: 10px; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--url-card); }
+  .lead { font-size: 17px; font-weight: 500; line-height: 1.5; }
+  .scan { display: flex; flex-direction: column; gap: 3px; }
+  .scan > label { font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--muted); }
   .scan-row { display: flex; flex-wrap: wrap; gap: 12px; }
-  .field { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); }
-  .field:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .field { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); }
+  .field:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .field img { flex: none; width: 18px; height: 18px; }
   .field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font-size: 14px; }
   ::placeholder { color: var(--muted); opacity: 1; }
 
-  .status { overflow-wrap: anywhere; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .status { overflow-wrap: anywhere; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
   .status[hidden] { display: none; }
   .status.err { background: var(--warn-bg); border-color: var(--warn-text); color: var(--warn-text); }
   .status .sub { display: block; font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .status.err .sub { color: var(--warn-text); }
 
-  /* ── 왼쪽: 탐지 현황 ───────────────────────── */
-  .side { display: flex; flex-direction: column; gap: 20px; }
+  /* ── 본문: 왼쪽 현황 패널(270px) + 오른쪽 결과 ───── */
+  .board { flex: 1; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 12px; align-items: stretch; }
+  .side, .panel { min-width: 0; min-height: 0; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+
+  /* 왼쪽: 탐지 현황 */
+  .side { display: flex; flex-direction: column; gap: 10px; }
   .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .side-head h2 { font-size: 20px; font-weight: 700; line-height: 1.5; }
   .phase { font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .stats, #pills { display: flex; flex-direction: column; margin-inline: -12px; }
+  .stats, #pills { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
 
-  /* 유형 건수 한 줄: 이름 + 영문 코드(data-key) + 큰 숫자. 같은 모양을 탐지 전(div)과 탐지 후(button)에 쓴다 */
-  .pill { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; column-gap: 12px; row-gap: 5px; min-height: 86px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; font-size: 14px; line-height: 1.5; }
-  .pill::after { content: attr(data-key); grid-column: 1; grid-row: 2; font-size: 11px; line-height: 1.3; color: var(--muted); }
-  .pill .n { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--blue); font-variant-numeric: tabular-nums; }
+  /* 유형 건수 한 줄: 이름 + 영문 코드(data-code) + 큰 숫자. 같은 모양을 탐지 전(div)과 탐지 후(button)에 쓴다 */
+  .pill { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; column-gap: 12px; row-gap: 5px; min-height: 64px; max-height: 104px; flex: 1 1 64px; margin-inline: -10px; padding: 0 10px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; text-align: left; font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--ink); }
+  .pill::after { content: attr(data-code); grid-column: 1; grid-row: 2; font-size: 12px; font-weight: 400; line-height: normal; color: var(--muted); }
+  .pill .n { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 26px; font-weight: 600; line-height: normal; color: var(--count); font-variant-numeric: tabular-nums; }
   button.pill { cursor: pointer; }
-  button.pill[aria-pressed="true"]:not([data-key="ALL"]) { background: var(--tag); }
+  .pill:focus-visible { outline-offset: -3px; }
+  /* 선택된 유형(탐지 전에는 '전체'): 색만이 아니라 옅은 배경 + 굵은 글씨로도 구분한다 */
+  .pill[aria-pressed="true"], .idle .pill[data-key="ALL"] { background: var(--url-card); color: var(--accent-text); font-weight: 700; }
+  .pill[aria-pressed="true"] .n, .idle .pill[data-key="ALL"] .n { color: var(--accent); }
 
-  /* 맨 위 큰 타일: 주요 유형 전체 건수 */
-  .pill[data-key="ALL"] { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 12px 4px; min-height: 0; margin: 0 12px 8px; padding: 20px; border: 0; border-radius: 8px; background: var(--blue); color: var(--on-accent); }
-  .pill[data-key="ALL"]::after { content: '(주요 유형)'; font-size: 14px; color: inherit; }
-  .pill[data-key="ALL"] .n { order: 3; flex: 1 0 100%; font-size: 48px; line-height: 1.1; color: inherit; }
-  .pill[data-key="ALL"][aria-pressed="false"] { background: var(--tag); color: var(--blue); }
-
-  .side-note { font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .side-note { margin-top: 6px; font-size: 12px; line-height: 1.6; color: var(--muted); }
   .explain b { display: block; margin-bottom: 4px; color: var(--ink); }
 
-  /* ── 오른쪽: 탐지 결과 ─────────────────────── */
+  /* 오른쪽: 탐지 결과 */
   .panel { display: flex; flex-direction: column; gap: 16px; }
+  .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
   .panel h2 { font-size: 20px; font-weight: 700; line-height: 1.5; }
-  .summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: -8px; font-size: 14px; }
-  .summary em { font-style: normal; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; }
-  .meta { font-size: 12px; color: var(--muted); }
+  .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: -8px; font-size: 13px; }
+  .summary em { font-style: normal; font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+  .meta { min-width: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
   .meta .host { font-family: var(--mono); }
 
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tab { height: 46px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 13px; cursor: pointer; }
-  .tab[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: var(--on-accent); font-weight: 700; }
+  /* 결과 파일 탭: 밑줄이 있는 탭 */
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 24px; border-bottom: 1px solid var(--line-soft); }
+  .tab { height: 46px; padding: 0 4px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; }
+  .tab[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--accent-text); font-weight: 700; }
 
-  .search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  .search:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); }
+  .search:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .search img { flex: none; width: 17px; height: 17px; }
   .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font-size: 13px; }
+
+  /* 검색칸 오른쪽의 쪽 넘기기: 쪽마다 표 높이가 달라도 버튼 자리는 그대로 */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .toolbar .search { flex: 1 1 260px; }
+  .pager { display: flex; align-items: center; gap: 8px; }
+  .pager[hidden] { display: none; }
+  .pager span { min-width: 56px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
 
   /* 터치 화면에서만 클릭 영역을 확장한다. 버튼·검색창의 보이는 높이는 40px 유지. */
   @media (pointer: coarse) {
@@ -154,52 +173,61 @@
   }
 
   /* 결과 표 */
-  .table { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+  .table { display: flex; flex-direction: column; flex: 1; min-height: 0; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--card); overflow: hidden; }
+  .scroll { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .thead, .card { display: grid; grid-template-columns: var(--cols); }
-  .thead { background: var(--bg); border-bottom: 1px solid var(--line); }
-  .thead > div { display: flex; align-items: center; min-height: 52px; padding: 0 14px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-  .thead > div:not(:last-child), .cell:not(:last-child) { border-right: 1px solid var(--line); }
-  .tbody { display: flex; flex-direction: column; min-height: 272px; }
+  .thead { border-bottom: 1px solid var(--line-soft); background: var(--url-card); }
+  .thead > div { display: flex; align-items: center; min-height: 36px; padding: 0 14px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .thead > div:not(:last-child) { border-right: 1px solid var(--line-soft); }
+  .cell:not(:last-child) { border-right: 1px solid var(--col-line); }
+  .tbody { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 220px; }
   #results { flex: 1; display: flex; flex-direction: column; }
   #results[hidden] { display: none; }
   #cards { display: block; }
-  .card { border-bottom: 1px solid var(--line); }
+  .card { border-bottom: 1px solid var(--row-line); }
   .card:last-child { border-bottom: 0; }
-  .cell { min-width: 0; padding: 12px 14px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+  .cell { min-width: 0; padding: 10px 14px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
   .cell.id { font-family: var(--mono); font-size: 12px; color: var(--muted); }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--tag); color: var(--blue); font-size: 12px; font-weight: 700; line-height: 1.5; }
+  .badge { color: var(--accent-text); }
   .page { display: block; font-family: var(--mono); font-size: 12px; word-break: break-all; }
-  a.page:hover { text-decoration: underline; }
+  a.page { text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a.page:hover { text-decoration-color: currentColor; }
   .evidence { word-break: break-all; }
   .why p { font-size: 13px; }
   .why .norm { margin-top: 4px; font-size: 12px; color: var(--muted); }
   .where { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
   .where code { font-family: var(--mono); font-size: 12px; word-break: break-all; }
-  .copy { position: relative; flex: none; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .copy { position: relative; flex: none; height: 24px; padding: 0 10px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--card); color: var(--accent-text); font-size: 12px; font-weight: 700; cursor: pointer; }
   .copy::before { content: ''; position: absolute; inset: -10px; } /* 눈에 보이는 크기는 작게, 누르는 영역은 44px 이상 */
 
   /* 결과가 없을 때의 안내 (탐지 전 .idle 과 '검출 0건' #empty 가 같은 모양) */
   .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px 16px; text-align: center; }
   .empty-state[hidden] { display: none; }
-  .empty-state::before { content: ''; width: 64px; height: 64px; border-radius: 12px; background: var(--bg) url(/static/img/empty.svg) center / 36px 36px no-repeat; }
+  .empty-state::before { content: ''; width: 64px; height: 64px; border-radius: 12px; background: var(--empty-bg) url(/static/img/empty.svg) center / 36px 36px no-repeat; }
   .empty-state strong { font-size: 18px; line-height: 1.4; }
-  .empty-state span { font-size: 14px; line-height: 1.6; color: var(--muted); }
+  .empty-state > span { font-size: 14px; line-height: 1.6; color: var(--muted); }
   #empty { font-size: 16px; font-weight: 700; }
 
-  .exports { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-  .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* 결과 파일 내보내기 */
+  .exports { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 16px; }
+  .exports-label { font-size: 12px; line-height: 1.5; color: var(--muted); }
   .export-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .downloads { display: contents; }
-  .downloads .none { font-size: 12px; color: var(--muted); padding-inline: 4px; }
-  .downloads a.soft-btn::before { content: ''; width: 16px; height: 16px; background: url(/static/img/file-down.svg) center / contain no-repeat; }
+  .downloads .soft-btn::before { content: ''; width: 16px; height: 16px; background: url(/static/img/file-down.svg) center / contain no-repeat; }
 
   /* ── 하단 안내 ─────────────────────────────── */
-  .app-footer { padding: 20px 32px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.6; color: var(--muted); }
+  .app-footer { padding: 16px 5px 32px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+
+  /* 넓은 화면: 결과 영역은 최소 560px, 내용이 더 길면 그만큼 늘어난다. 결과를 5건씩만 보여 주므로 표 안에서 스크롤할 일이 없다 */
+  @media (min-width: 1180px) {
+    .board { min-height: 560px; }
+  }
 
   /* 좁은 화면: 현황 패널을 위로, 표 행은 라벨이 붙은 세로 카드로 */
-  @media (max-width: 1099px) {
-    .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "intro" "side" "panel"; padding: 24px; }
-    .side { align-self: auto; }
+  @media (max-width: 1179px) {
+    .shell { padding: 0 24px; }
+    .board { grid-template-columns: minmax(0, 1fr); }
+    .pill { flex-basis: auto; }
     .table-head { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
     .card { display: block; padding: 8px 0; }
     .cell { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 6px 16px; border-right: 0 !important; }
@@ -207,35 +235,58 @@
     .tbody { min-height: 220px; }
   }
   @media (max-width: 560px) {
-    .app-header { padding: 14px 16px; }
-    .brand { gap: 12px; }
-    .brand img { width: 36px; height: 36px; }
-    .brand h1 { font-size: 18px; }
-    .workspace { padding: 16px; gap: 20px; }
-    .box { padding: 16px; }
+    .shell { padding: 0 16px; }
+    .app-header { padding: 20px 5px 12px; }
+    .brand h1 { font-size: 22px; }
+    .url-card, .side, .panel { padding: 16px; }
     .primary { flex: 1 0 100%; }
     .cell { display: block; }
     .cell::before { display: block; margin-bottom: 2px; }
-    .app-footer { padding: 16px; }
+    .exports { justify-content: flex-start; }
   }
+
+  /* ── 보기 전환: 상단 카드형 (Figma 22:354·24:161) ─────────────────
+     같은 화면에서 왼쪽 현황 패널만 가로 카드 한 줄로 바꾸고, 결과 표가 전체 너비를 쓴다. 선택값은 <html data-layout="cards"> */
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  html[data-layout="cards"] .board { grid-template-columns: minmax(0, 1fr); }
+  html[data-layout="cards"] .side { padding: 0; border: 0; background: none; }
+  /* 선택한 유형의 설명은 카드 줄 바로 아래에 한 줄로 */
+  html[data-layout="cards"] .side-note { margin: 0; padding: 0 4px; }
+  html[data-layout="cards"] .explain b { display: inline; margin: 0 6px 0 0; }
+  html[data-layout="cards"] .stats, html[data-layout="cards"] #pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  html[data-layout="cards"] .pill { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; min-height: 112px; max-height: none; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  html[data-layout="cards"] .pill .n { grid-column: 1; grid-row: 3; align-self: end; font-size: 24px; font-weight: 700; }
+  html[data-layout="cards"] .pill[aria-pressed="true"], html[data-layout="cards"] .idle .pill[data-key="ALL"] { border-color: var(--accent); }
+  @media (min-width: 560px) {
+    html[data-layout="cards"] .stats, html[data-layout="cards"] #pills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1180px) {
+    html[data-layout="cards"] .stats, html[data-layout="cards"] #pills { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  /* 첫·마지막 쪽의 이전/다음: 포커스를 잃지 않도록 disabled 가 아니라 aria-disabled. 마우스를 올려도 반응하지 않게 hover 보다 뒤에 둠 */
+  .pager .soft-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; background: var(--card); }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
+<div class="shell">
 <header class="app-header">
   <div class="brand">
-    <img src="/static/img/radar.svg" width="44" height="44" alt="">
-    <h1>공공 웹사이트 불법광고 탐지 도구</h1>
+    <img src="/static/img/advis-logo.png" width="36" height="36" alt="">
+    <h1><span translate="no">ADVIS</span><span class="sr-only"> 공공 웹사이트 불법광고 탐지 도구</span></h1>
   </div>
-  <button type="button" class="soft-btn" id="openFolder">
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="var(--blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5V4a1 1 0 0 1 1-1h3l1.5 2H13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/></svg>
-    <span id="openFolderLabel">결과 폴더 열기</span>
-  </button>
+  <div class="header-actions">
+    <button type="button" class="soft-btn" id="layoutBtn">카드형으로 보기</button>
+    <button type="button" class="soft-btn" id="openFolder">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="var(--count)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5V4a1 1 0 0 1 1-1h3l1.5 2H13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/></svg>
+      <span id="openFolderLabel">결과 폴더 열기</span>
+    </button>
+  </div>
 </header>
 
 <main class="workspace" id="main" tabindex="-1">
-  <div class="intro">
+  <section class="url-card" aria-label="사이트 검사">
     <p class="lead">공공기관 웹사이트 전체를 탐색해 숨겨진 불법광고(도박·성인 등)를 찾습니다. 숨긴 글씨, 투명 텍스트, 위장 문자를 확인하세요.</p>
     <form class="scan" id="scanForm">
       <label for="url">검사할 웹사이트 URL</label>
@@ -250,91 +301,107 @@
         </button>
       </div>
     </form>
-    <!-- 진행 상태는 매초 바뀌므로 스크린리더 알림 대상이 아님. 시작·완료·오류만 아래 announce 영역으로 알림 -->
-    <div class="status" id="status" hidden></div>
-    <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+  </section>
+  <!-- 진행 상태는 매초 바뀌므로 스크린리더 알림 대상이 아님. 시작·완료·오류만 아래 announce 영역으로 알림 -->
+  <div class="status" id="status" hidden></div>
+  <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+
+  <div class="board">
+    <section class="side" aria-label="탐지 현황">
+      <div class="side-head">
+        <h2 id="sideTitle">탐지 현황</h2>
+        <span class="phase">
+          <span class="idle when-ready">탐지 전</span><span class="idle when-running">탐지 중</span><span class="live">탐지 완료</span>
+        </span>
+      </div>
+      <!-- 탐지 후: 스크립트가 채우는 유형 버튼 / 탐지 전: 같은 모양의 0건 자리표시 -->
+      <div class="live" id="pills" role="group" aria-label="탐지 유형"></div>
+      <div class="idle stats">
+        <div class="pill" data-key="ALL" data-code="TOTAL">전체 (주요 유형)<span class="n">0</span></div>
+        <div class="pill" data-key="HOMOGLYPH" data-code="HOMOGLYPH">닮은꼴 글자 위장<span class="n">0</span></div>
+        <div class="pill" data-key="JAMO" data-code="JAMO">자모 분해<span class="n">0</span></div>
+        <div class="pill" data-key="TRANSPARENT" data-code="TRANSPARENT">투명 텍스트<span class="n">0</span></div>
+        <div class="pill" data-key="OFFSCREEN" data-code="OFFSCREEN">화면 밖 은닉<span class="n">0</span></div>
+        <div class="pill" data-key="ETC" data-code="ETC">추가 유형<span class="n">0</span></div>
+      </div>
+      <p class="side-note idle">탐지 후 유형별 건수와 상세 근거를 확인할 수 있습니다.</p>
+      <div class="side-note explain live"><b id="explainTitle"></b><span id="explainBody"></span></div>
+    </section>
+
+    <section class="panel" aria-labelledby="resultsTitle">
+      <div class="panel-head">
+        <h2 id="resultsTitle">탐지 결과</h2>
+        <span class="count"><span class="live" id="listTitle"></span><span class="idle">결과 0건</span></span>
+      </div>
+      <p class="summary live"><span id="heading"></span><span class="meta"><span class="host" id="host" translate="no"></span> · <span id="scannedAt" translate="no"></span> 검사</span></p>
+
+      <div class="tabs" role="group" aria-label="결과 파일">
+        <button type="button" class="tab" id="tabMain" aria-pressed="true">주요 유형 (<span translate="no">result.json</span>)</button>
+        <button type="button" class="tab" id="tabExtra" aria-pressed="false">추가 유형 (<span translate="no">result_extra.json</span>)</button>
+      </div>
+
+      <div class="toolbar">
+        <label class="search">
+          <img src="/static/img/search.svg" width="17" height="17" alt="">
+          <span class="sr-only">결과 검색</span>
+          <input type="search" id="q" name="q" autocomplete="off" placeholder="URL·위치·근거 검색">
+        </label>
+        <!-- 결과를 5건씩 나눠 보여 준다. 쪽이 하나뿐이면 숨김. 버튼은 끝에서도 포커스를 잃지 않게 disabled 대신 aria-disabled -->
+        <nav class="pager live" id="pager" aria-label="결과 쪽 넘기기" hidden>
+          <button type="button" class="soft-btn" id="prevBtn">이전</button>
+          <span id="pageInfo" aria-live="polite"></span>
+          <button type="button" class="soft-btn" id="nextBtn">다음</button>
+        </nav>
+      </div>
+
+      <div class="table" role="table" aria-label="탐지 결과">
+        <div class="scroll">
+          <div class="table-head" role="rowgroup">
+            <div class="thead" role="row">
+              <div role="columnheader">ID</div>
+              <div role="columnheader">유형</div>
+              <div role="columnheader">페이지</div>
+              <div role="columnheader">위치 (CSS 선택자)</div>
+              <div role="columnheader">근거 원문</div>
+              <div role="columnheader">판단 근거</div>
+            </div>
+          </div>
+          <div class="tbody">
+            <div id="results" hidden>
+              <div id="cards" role="rowgroup"></div>
+              <div class="empty-state" id="empty" hidden></div>
+            </div>
+            <div class="empty-state idle">
+              <strong><span class="when-ready">아직 탐지를 시작하지 않았습니다.</span><span class="when-running">탐지하는 중입니다.</span></strong>
+              <span><span class="when-ready">URL을 입력하고 탐지를 시작하세요.</span><span class="when-running">끝나면 결과가 여기에 표시됩니다.</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="exports" role="group" aria-labelledby="exportsLabel">
+        <span class="exports-label" id="exportsLabel">결과 파일 내보내기</span>
+        <div class="export-btns">
+          <button type="button" class="soft-btn live" id="csvBtn" translate="no"><img src="/static/img/download.svg" width="16" height="16" alt="">CSV</button>
+          <button type="button" class="soft-btn idle" disabled translate="no" title="탐지가 끝나면 사용할 수 있어요"><img src="/static/img/download.svg" width="16" height="16" alt="">CSV</button>
+          <!-- 서버를 다시 켠 뒤에도 저장된 결과를 받을 수 있도록 결과 유무와 상관없이 항상 둔다(파일이 없으면 눌러지지 않는 버튼) -->
+          <span class="downloads" id="downloads"></span>
+        </div>
+      </div>
+    </section>
   </div>
-
-  <section class="side box" aria-label="탐지 현황">
-    <div class="side-head">
-      <h2 id="sideTitle">탐지 현황</h2>
-      <span class="phase">
-        <span class="idle when-ready">탐지 전</span><span class="idle when-running">탐지 중</span><span class="live">탐지 완료</span>
-      </span>
-    </div>
-    <!-- 탐지 후: 스크립트가 채우는 유형 버튼 / 탐지 전: 같은 모양의 0건 자리표시 -->
-    <div class="live" id="pills" role="group" aria-label="탐지 유형"></div>
-    <div class="idle stats">
-      <div class="pill" data-key="ALL">전체<span class="n">0</span></div>
-      <div class="pill" data-key="HOMOGLYPH">닮은꼴 글자 위장<span class="n">0</span></div>
-      <div class="pill" data-key="JAMO">자모 분해<span class="n">0</span></div>
-      <div class="pill" data-key="TRANSPARENT">투명 텍스트<span class="n">0</span></div>
-      <div class="pill" data-key="OFFSCREEN">화면 밖 은닉<span class="n">0</span></div>
-      <div class="pill" data-key="ETC">추가 유형<span class="n">0</span></div>
-    </div>
-    <p class="side-note idle">탐지 후 유형별 건수와 상세 근거를 확인할 수 있습니다.</p>
-    <div class="side-note explain live"><b id="explainTitle"></b><span id="explainBody"></span></div>
-  </section>
-
-  <section class="panel box" aria-labelledby="resultsTitle">
-    <h2 id="resultsTitle">탐지 결과</h2>
-    <p class="summary live"><span id="heading"></span><span class="meta"><span class="host" id="host" translate="no"></span> · <span id="scannedAt" translate="no"></span> 검사</span></p>
-
-    <div class="tabs" role="group" aria-label="결과 파일">
-      <button type="button" class="tab" id="tabMain" aria-pressed="true">주요 유형 (result.json)</button>
-      <button type="button" class="tab" id="tabExtra" aria-pressed="false">추가 유형 (result_extra.json)</button>
-    </div>
-
-    <label class="search">
-      <img src="/static/img/search.svg" width="17" height="17" alt="">
-      <span class="sr-only">결과 검색</span>
-      <input type="search" id="q" name="q" autocomplete="off" placeholder="URL·위치·근거 검색">
-    </label>
-
-    <div class="table" role="table" aria-label="탐지 결과">
-      <div class="table-head" role="rowgroup">
-        <div class="thead" role="row">
-          <div role="columnheader">ID</div>
-          <div role="columnheader">유형</div>
-          <div role="columnheader">페이지</div>
-          <div role="columnheader">위치 (CSS 선택자)</div>
-          <div role="columnheader">근거 원문</div>
-          <div role="columnheader">판단 근거</div>
-        </div>
-      </div>
-      <div class="tbody">
-        <div id="results" hidden>
-          <div id="cards" role="rowgroup"></div>
-          <div class="empty-state" id="empty" hidden></div>
-        </div>
-        <div class="empty-state idle">
-          <strong><span class="when-ready">아직 탐지를 시작하지 않았습니다.</span><span class="when-running">탐지하는 중입니다.</span></strong>
-          <span><span class="when-ready">URL을 입력하고 탐지를 시작하세요.</span><span class="when-running">끝나면 결과가 여기에 표시됩니다.</span></span>
-        </div>
-      </div>
-    </div>
-
-    <div class="exports">
-      <span class="count"><span class="live" id="listTitle"></span><span class="idle">결과 0건</span></span>
-      <div class="export-btns">
-        <button type="button" class="soft-btn live" id="csvBtn"><img src="/static/img/download.svg" width="16" height="16" alt="">CSV 내보내기</button>
-        <button type="button" class="soft-btn idle" disabled><img src="/static/img/download.svg" width="16" height="16" alt="">CSV 내보내기</button>
-        <!-- 서버를 다시 켠 뒤에도 저장된 결과를 받을 수 있도록 결과 유무와 상관없이 항상 둔다 -->
-        <span class="downloads" id="downloads"></span>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer class="app-footer">
   <p>이 도구는 공공 웹사이트 내 불법광고 삽입 여부를 탐지하는 독립 도구입니다. 공공기관의 공식 서비스가 아닙니다.</p>
 </footer>
+</div>
 
 <script>
 /* ── 유형 정의: 설명 문구는 src/radar/detectors, crawler/dom_scripts.py 의 실제 판정 기준에 맞춤 ── */
 const TYPES = {
   HOMOGLYPH:   { ko: '닮은꼴 글자 위장', title: '닮은꼴 글자 위장이란?', body: '전각 영문, 원 문자처럼 모양이 비슷한 다른 문자로 바꿔 써서 광고 키워드를 알아보기 어렵게 만든 글이에요.' },
-  JAMO:        { ko: '자모 분해',       title: '자모 분해란?',       body: '"ㅌㅗㅌㅗ"처럼 글자를 자음과 모음으로 풀어 써서, 합쳐야만 광고 키워드가 드러나는 글이에요.' },
+  JAMO:        { ko: '자모 분해',       title: '자모 분해란?',       body: '“ㅌㅗㅌㅗ”처럼 글자를 자음과 모음으로 풀어 써서, 합쳐야만 광고 키워드가 드러나는 글이에요.' },
   TRANSPARENT: { ko: '투명 텍스트',     title: '투명 텍스트란?',     body: '투명도를 0에 가깝게 하거나 글자색을 투명 또는 배경색과 같게 만들어, 사람 눈에는 안 보이게 숨긴 글이에요.' },
   OFFSCREEN:   { ko: '화면 밖 은닉',     title: '화면 밖 은닉이란?',   body: '화면 밖 좌표에 두거나 display:none, 아주 작은 글자 크기 등으로 화면에서 치워 눈에 띄지 않게 숨긴 글이에요.' },
   ETC:         { ko: '추가 유형',       title: '추가 유형이란?',     body: '속성값(title·alt 등)에 숨긴 문구, 글자 사이의 제로폭 문자, 스크린리더 전용 숨김, 숨기지 않고 그대로 보이는 광고처럼 주요 유형에 속하지 않는 경우예요.' }
@@ -345,9 +412,36 @@ const EXTRA_LABEL = {
 const ALL_INFO = { title: '이런 수법을 찾아요', body: '글자를 바꿔 쓰거나(닮은꼴 글자·자모 분해) 눈에 안 보이게 숨긴(투명 텍스트·화면 밖 은닉) 광고를 찾아요.' };
 const MAIN_CODES = ['HOMOGLYPH', 'JAMO', 'TRANSPARENT', 'OFFSCREEN'];
 
-const state = { sel: 'ALL', q: '', data: null, outDir: '' };
+const PAGE_SIZE = 5; // 한 번에 보여 주는 결과 수
+const state = { sel: 'ALL', q: '', page: 0, data: null, outDir: '' };
 let timer = null;
 const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n).toLocaleString('ko-KR'); // 1,234 처럼 천 단위 쉼표
+
+/* 선택한 유형·검색어를 주소(?type=…&q=…)에 남겨, 새로고침하거나 주소를 공유해도 같은 화면이 나오게 한다.
+   주소에서 읽은 값은 허용 목록에 있는 유형만 받고, 검색어는 입력칸 값으로만 쓴다(HTML 로 넣지 않음). */
+const VALID_SEL = ['ALL', 'ETC'].concat(MAIN_CODES);
+(function restoreFromUrl() {
+  const p = new URLSearchParams(location.search);
+  if (VALID_SEL.includes(p.get('type'))) state.sel = p.get('type');
+  state.q = p.get('q') || '';
+  $('q').value = state.q;
+})();
+/* 주소 갱신은 잠깐 쉬었다가 한 번만 한다. Safari 는 주소를 30초에 100번까지만 바꾸게 하고 넘기면 오류를 던진다.
+   그 오류가 render() 를 멈추지 않게 화면 그리기와 떼어 놨다(제한에 걸리면 이번 주소 갱신만 건너뜀) */
+let urlTimer = null;
+function syncUrl() {
+  clearTimeout(urlTimer);
+  urlTimer = setTimeout(() => {
+    const p = new URLSearchParams();
+    if (state.sel !== 'ALL') p.set('type', state.sel);
+    if (state.q) p.set('q', state.q);
+    const qs = p.toString();
+    const next = location.pathname + (qs ? '?' + qs : '');
+    if (next === location.pathname + location.search) return;
+    try { history.replaceState(null, '', next); } catch (e) { /* 호출 제한에 걸림 */ }
+  }, 300);
+}
 
 /* 근거 원문·위치·주소는 '남의 웹페이지에서 긁어온 글'이라 innerHTML 로 넣으면 안 됩니다(XSS).
    화면에는 항상 textContent 로만 넣습니다. */
@@ -412,6 +506,7 @@ function currentRows() {
 }
 
 function render() {
+  syncUrl();
   const d = state.data;
   $('tabMain').setAttribute('aria-pressed', String(state.sel !== 'ETC'));
   $('tabExtra').setAttribute('aria-pressed', String(state.sel === 'ETC'));
@@ -422,7 +517,7 @@ function render() {
   const total = d.main.length + d.extra.length;
   const h = $('heading');
   if (total) {
-    const em = el('em', null, total + '건');
+    const em = el('em', null, fmt(total) + '건');
     h.replaceChildren('숨은 불법광고 ', em, '을 찾았어요');
   } else {
     h.replaceChildren('숨은 불법광고를 찾지 못했어요');
@@ -430,16 +525,18 @@ function render() {
 
   // 유형 버튼 (눌린 버튼에 키보드 포커스가 있었다면 다시 돌려줌)
   const focusedKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null;
-  const defs = [{ key: 'ALL', ko: '전체', n: d.main.length }]
-    .concat(MAIN_CODES.map((c) => ({ key: c, ko: TYPES[c].ko, n: d.main.filter((x) => x.type === c).length })))
-    .concat([{ key: 'ETC', ko: TYPES.ETC.ko, n: d.extra.length }]);
+  const defs = [{ key: 'ALL', code: 'TOTAL', ko: '전체 (주요 유형)', n: d.main.length }]
+    .concat(MAIN_CODES.map((c) => ({ key: c, code: c, ko: TYPES[c].ko, n: d.main.filter((x) => x.type === c).length })))
+    .concat([{ key: 'ETC', code: 'ETC', ko: TYPES.ETC.ko, n: d.extra.length }]);
   $('pills').replaceChildren(...defs.map((c) => {
     const b = el('button', 'pill', c.ko);
     b.type = 'button';
     b.dataset.key = c.key;
+    b.dataset.code = c.code;
+    b.setAttribute('aria-label', c.ko + ' ' + fmt(c.n) + '건'); // 이름과 건수가 붙어 읽히지 않게
     b.setAttribute('aria-pressed', String(c.key === state.sel));
-    b.append(el('span', 'n' + (c.n === 0 ? ' zero' : ''), String(c.n)));
-    b.addEventListener('click', () => { state.sel = c.key; render(); });
+    b.append(el('span', 'n' + (c.n === 0 ? ' zero' : ''), fmt(c.n)));
+    b.addEventListener('click', () => { state.sel = c.key; state.page = 0; render(); });
     return b;
   }));
   if (focusedKey) { const f = $('pills').querySelector('[data-key="' + focusedKey + '"]'); if (f) f.focus(); }
@@ -449,10 +546,16 @@ function render() {
   $('explainBody').textContent = info.body;
 
   const rows = currentRows();
-  $('listTitle').textContent = (state.sel === 'ALL' ? '주요 유형 전체' : TYPES[state.sel].ko) + ' ' + rows.length + '건';
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  state.page = Math.max(0, Math.min(state.page, pages - 1)); // 끝에서 더 넘기거나 결과가 줄어도 범위 안에 둔다
+  $('listTitle').textContent = (state.sel === 'ALL' ? '주요 유형 전체' : TYPES[state.sel].ko) + ' ' + fmt(rows.length) + '건';
   $('empty').hidden = rows.length !== 0;
   $('empty').textContent = total ? '이 조건에 맞는 결과가 없어요.' : '검출된 불법광고가 없어요.';
-  $('cards').replaceChildren(...rows.map(cardOf));
+  $('cards').replaceChildren(...rows.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE).map(cardOf));
+  $('pager').hidden = pages < 2;
+  $('pageInfo').textContent = (state.page + 1) + ' / ' + pages;
+  $('prevBtn').setAttribute('aria-disabled', String(state.page === 0));
+  $('nextBtn').setAttribute('aria-disabled', String(state.page === pages - 1));
 }
 
 /* 표의 한 행. 칸 순서는 머리글(ID·유형·페이지·위치·근거 원문·판단 근거)과 같고, data-label 은 좁은 화면에서 칸 이름으로 쓴다 */
@@ -529,11 +632,13 @@ function renderDownloads(saved) {
   const key = JSON.stringify([!!(saved && saved.result), !!(saved && saved.extra)]);
   if (key === savedKey) return;
   savedKey = key;
-  const box = $('downloads');
-  const links = [['result', '주요 유형 JSON'], ['extra', '추가 유형 JSON']]
-    .filter(([k]) => saved && saved[k])
-    .map(([k, label]) => { const a = el('a', 'soft-btn', label); a.href = '/api/download/' + k; return a; });
-  box.replaceChildren(...(links.length ? links : [el('span', 'none', '저장된 결과가 없어요')]));
+  // 파일이 있으면 받기 링크, 없으면 눌러지지 않는 버튼으로 둔다(화면에서 자리는 항상 같음). 파일 이름은 번역하지 않는다
+  $('downloads').replaceChildren(...[['result', 'result.json'], ['extra', 'result_extra.json']].map(([k, name]) => {
+    if (saved && saved[k]) { const a = literal(el('a', 'soft-btn', name)); a.href = '/api/download/' + k; return a; }
+    const b = literal(el('button', 'soft-btn', name));
+    b.type = 'button'; b.disabled = true; b.title = '아직 저장된 ' + name + ' 파일이 없어요. 탐지가 끝나면 만들어져요';
+    return b;
+  }));
 }
 
 async function poll() {
@@ -584,7 +689,7 @@ async function pollOnce() {
       announce(msg);
     } else {
       setStatus(line, r.errors && r.errors.length ? '예: ' + r.errors[0] : '');
-      announce(`탐지가 끝났어요. 숨은 불법광고 ${found}건`);
+      announce(`탐지가 끝났어요. 숨은 불법광고 ${fmt(found)}건`);
     }
     render();
   } else if (s.error) {
@@ -615,7 +720,7 @@ $('scanForm').addEventListener('submit', async (e) => {
     announce(msg);
     return;
   }
-  state.data = null; state.sel = 'ALL'; state.q = ''; $('q').value = '';
+  state.data = null; state.sel = 'ALL'; state.q = ''; state.page = 0; $('q').value = '';
   render();
   setStatus('탐지를 시작해요…', '');
   announce('탐지를 시작했어요', true);
@@ -623,11 +728,29 @@ $('scanForm').addEventListener('submit', async (e) => {
   poll();
 });
 
-$('q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
+/* 결과를 5건씩만 그리므로 글자를 칠 때마다 바로 그려도 가볍다. (쉬었다 그리면 그 사이에 누른 버튼이 새로 바뀌어 클릭·포커스를 잃는다) */
+$('q').addEventListener('input', (e) => { state.q = e.target.value; state.page = 0; render(); });
+
+/* 쪽 넘기기. 범위(첫 쪽 앞, 마지막 쪽 뒤)는 render() 가 맞춰 준다 */
+$('prevBtn').addEventListener('click', () => { state.page--; render(); });
+$('nextBtn').addEventListener('click', () => { state.page++; render(); });
+
+/* 보기 전환(패널형 ↔ 카드형). 고른 모양은 이 브라우저에 기억한다(첫 화면 전에 위쪽 <script> 가 먼저 적용) */
+const layoutBtn = $('layoutBtn');
+function showLayout(cards) { // 버튼 이름은 '누르면 바뀌는 모양'을 말한다
+  document.documentElement.dataset.layout = cards ? 'cards' : 'panel';
+  layoutBtn.textContent = cards ? '패널형으로 보기' : '카드형으로 보기';
+}
+showLayout(document.documentElement.dataset.layout === 'cards');
+layoutBtn.addEventListener('click', () => {
+  const cards = document.documentElement.dataset.layout !== 'cards';
+  showLayout(cards);
+  try { localStorage.setItem('layout', cards ? 'cards' : 'panel'); } catch (e) { /* 저장 못 해도 이번 화면에는 적용됨 */ }
+});
 
 /* 표 위의 두 탭은 왼쪽 현황의 '전체'·'추가 유형' 버튼과 같은 선택을 한다 */
-$('tabMain').addEventListener('click', () => { state.sel = 'ALL'; render(); });
-$('tabExtra').addEventListener('click', () => { state.sel = 'ETC'; render(); });
+$('tabMain').addEventListener('click', () => { state.sel = 'ALL'; state.page = 0; render(); });
+$('tabExtra').addEventListener('click', () => { state.sel = 'ETC'; state.page = 0; render(); });
 
 $('openFolder').addEventListener('click', async () => {
   try {
@@ -665,7 +788,7 @@ $('csvBtn').addEventListener('click', () => {
 
 /* 좁은 화면에서는 입력 안내 문구가 잘리지 않게 짧게 */
 const narrow = matchMedia('(max-width: 560px)');
-function setPlaceholder() { $('url').placeholder = narrow.matches ? '사이트 주소 붙여넣기' : 'https://www.example.go.kr/board/list'; }
+function setPlaceholder() { $('url').placeholder = narrow.matches ? '사이트 주소 붙여넣기…' : 'https://www.example.go.kr/board/list'; }
 narrow.addEventListener('change', setPlaceholder);
 setPlaceholder();
 
